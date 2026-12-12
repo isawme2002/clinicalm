@@ -29,7 +29,7 @@ log). Last updated: 2026-12-12.
   Do not upgrade numpy to 2.x.
 - Not installed (needs sudo; Ayyas to run):
   `sudo apt install -y git-lfs build-essential cmake htop nvtop tmux libreoffice ttf-mscorefonts-installer`
-- Git repo initialised in `~/clinicalm` on `main`. **Nothing committed yet.**
+- Git repo in `~/clinicalm` on `main` (no remote). Repo-local identity: Ayyasamy D. First commit 5edf646.
 
 ## Project layout
 
@@ -98,13 +98,14 @@ Scores use `scripts/rescore.py` (re-parses raw LLM output with the current check
 
 ## Next steps
 
-1. Ask Ayyas before the first commit; then commit the pipeline.
-2. Add TB drugs and paediatric dose limits to `drug_rules.csv` (Rifampicin 150 mg adult passed unchecked; montelukast 10 mg in a 12-year-old).
-3. Scale: generate ~2,000 notes overnight with 32B (~8 s/note, ~4.5 h); then dedupe and check diversity.
-4. Build a gold subset for doctor review, then start the NER baselines (BERT / ClinicalBERT) and QLoRA fine-tuning.
+1. Add TB drugs and paediatric dose limits to `drug_rules.csv` (Rifampicin 150 mg adult passed unchecked; montelukast 10 mg in a 12-year-old).
+2. Scale: generate ~2,000 notes overnight with 32B (~8 s/note, ~4.5 h); then dedupe and check diversity.
+3. Build a gold subset for doctor review, then start the NER baselines (BERT / ClinicalBERT) and QLoRA fine-tuning.
 
 ## Log (newest first)
 
+- **2026-12-12** — First commit (5edf646): pipeline, lexicons, tests, docs. Data, models and
+  admin/ stay git-ignored.
 - **2026-12-12** — Qwen3-32B downloaded. 32B pilot: 92% accepted vs 8B 58% (same seeds, same
   checker) → 32B chosen. Checker fixes: "60,000 IU", PRN = SOS, route only from text right before
   the drug, chronic-drug minimum lowered to 7 days (Indian OPD prescribes till next review). Added
