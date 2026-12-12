@@ -1,0 +1,39 @@
+condition,weight,age_min,age_max,sex,keywords,typical_tests,usual_rx
+acute febrile illness (viral fever),10,5,70,any,viral fever;febrile illness,CBC;MP;NS1;Widal,paracetamol 650 mg TDS/SOS x 3-5d; oral fluids
+dengue fever,4,10,60,any,dengue,CBC with platelets;NS1;dengue IgM,paracetamol 650 mg TDS x 5d; ORS; avoid NSAIDs
+enteric fever,3,10,50,any,typhoid;enteric fever,CBC;Widal;blood culture,cefixime 200 mg BD x 14d or azithromycin 500 mg OD x 7d; paracetamol SOS
+malaria,2,10,60,any,malaria;plasmodium,MP smear;RDT,artemether-lumefantrine or chloroquine per species; paracetamol SOS
+URTI / acute pharyngitis,10,3,70,any,pharyngitis;upper respiratory;common cold;tonsillitis,none or CBC,paracetamol 650 mg SOS; cetirizine 10 mg HS x 5d; warm saline gargles; amoxicillin 500 mg TDS x 5d if bacterial
+acute bronchitis / LRTI,4,20,75,any,bronchitis;lower respiratory;pneumonia,CBC;CXR,amoxicillin-clavulanate 625 mg BD x 5-7d; cough syrup; paracetamol SOS
+bronchial asthma exacerbation,3,10,60,any,asthma,SpO2;PEFR,salbutamol inhaler 2 puffs SOS; budesonide-formoterol inhaler BD; montelukast 10 mg HS; short prednisolone course
+COPD,2,45,80,M,COPD;chronic obstructive,SpO2;CXR;PFT,tiotropium or formoterol-budesonide inhaler; salbutamol SOS; doxycycline if infective exacerbation
+pulmonary tuberculosis,3,15,65,any,tuberculosis;pulmonary TB,sputum CBNAAT;CXR;CBC;LFT,HRZE fixed-dose combination per weight band under NTEP; pyridoxine
+type 2 diabetes mellitus,10,30,80,any,type 2 diabetes;diabetes mellitus,FBS;PPBS;HbA1c;RFT;urine microalbumin,metformin 500 mg BD; glimepiride 1-2 mg OD; sitagliptin or vildagliptin; lifestyle advice
+hypertension,10,30,85,any,hypertension,BP;ECG;RFT;lipid profile,amlodipine 5 mg OD or telmisartan 40 mg OD; salt restriction
+dyslipidaemia,3,35,80,any,dyslipidemia;hyperlipidemia;hypercholesterolemia,lipid profile;LFT,atorvastatin 10-20 mg HS or rosuvastatin 10 mg HS
+hypothyroidism,5,20,70,F,hypothyroidism,TSH;T4,levothyroxine 25-100 mcg OD empty stomach
+stable angina / chronic CAD,3,40,85,M,coronary artery disease;angina,ECG;2D Echo;TMT;lipid profile,aspirin 75 mg OD; atorvastatin 40 mg HS; metoprolol 25-50 mg OD; isosorbide dinitrate SOS
+heart failure,2,50,85,any,heart failure;cardiac failure,ECG;2D Echo;NT-proBNP;RFT,furosemide 40 mg OD; bisoprolol or carvedilol; spironolactone 25 mg OD; ramipril or telmisartan
+acid peptic disease / gastritis,8,18,70,any,gastritis;dyspepsia;peptic ulcer;GERD,none or USG abdomen;H. pylori test,pantoprazole 40 mg OD before breakfast x 2-4 wks; antacid SOS; domperidone if bloating
+acute gastroenteritis,8,2,70,any,gastroenteritis;diarrhoea;diarrhea,stool routine;RFT if dehydrated,ORS; ondansetron 4 mg SOS; zinc for children; metronidazole or ofloxacin only if dysentery
+irritable bowel / constipation,2,18,65,any,constipation;irritable bowel,none,lactulose 15 ml HS; isabgol; dicyclomine SOS
+acute urinary tract infection,6,15,75,F,urinary tract infection;cystitis;pyelonephritis,urine R/E;urine culture,nitrofurantoin 100 mg BD x 5d or cefixime 200 mg BD x 5-7d; plenty of fluids
+renal calculus,2,20,60,M,renal calculus;kidney stone;nephrolithiasis;ureteric calculus,USG KUB;urine R/E;RFT,diclofenac 75 mg IM STAT then SOS; tamsulosin 0.4 mg HS; drotaverine; fluids
+benign prostatic hyperplasia,2,55,85,M,prostatic hyperplasia;BPH,USG KUB with PVR;PSA,tamsulosin 0.4 mg HS; dutasteride 0.5 mg OD
+chronic kidney disease,2,40,80,any,chronic kidney disease,RFT;electrolytes;urine ACR;CBC;USG KUB,control BP and sugar; sodium bicarbonate; iron and folic acid; avoid NSAIDs
+iron deficiency anaemia,6,12,60,F,anemia;anaemia;iron deficiency,CBC;peripheral smear;serum ferritin,ferrous ascorbate + folic acid OD x 3/12; albendazole 400 mg single dose
+osteoarthritis knee,5,45,85,any,osteoarthritis,X-ray knee,paracetamol or aceclofenac SOS; calcium + vitamin D3; physiotherapy
+low back pain / mechanical,5,20,70,any,low back pain;lumbar,X-ray LS spine if red flags,aceclofenac 100 mg BD x 5d with pantoprazole; muscle relaxant; physiotherapy
+vitamin D deficiency,3,20,70,F,vitamin D deficiency,serum 25-OH vitamin D;calcium,cholecalciferol 60000 IU weekly x 8 wks; calcium carbonate 500 mg OD
+rheumatoid arthritis,1,25,65,F,rheumatoid arthritis,RA factor;anti-CCP;ESR;CRP,methotrexate 7.5-15 mg weekly with folic acid; hydroxychloroquine 200 mg BD; short prednisolone
+migraine / tension headache,3,15,55,F,migraine;headache,none,paracetamol or naproxen SOS; propranolol or flunarizine prophylaxis
+vertigo (BPPV),2,30,70,any,vertigo,none,betahistine 16 mg TDS x 1-2 wks; cinnarizine SOS; Epley manoeuvre
+epilepsy follow-up,1,10,60,any,epilepsy;seizure,EEG;MRI brain,levetiracetam 500 mg BD or sodium valproate; avoid sleep deprivation
+anxiety / depression,2,18,60,any,anxiety;depression,TSH,escitalopram 10 mg OD; clonazepam 0.25 mg SOS short term
+allergic rhinitis,3,10,50,any,allergic rhinitis,AEC,levocetirizine 5 mg HS; montelukast 10 mg HS; fluticasone nasal spray
+fungal skin infection (tinea),3,10,60,any,tinea;dermatophytosis;fungal infection,KOH mount,terbinafine or itraconazole x 2-4 wks; clotrimazole cream BD; levocetirizine for itch
+scabies / pyoderma,2,3,60,any,scabies;impetigo;pyoderma;cellulitis,none,permethrin 5% cream; mupirocin ointment; cephalexin or amoxicillin-clavulanate if extensive
+antenatal check-up,4,18,40,F,pregnancy;antenatal,CBC;blood group;HIV/HBsAg/VDRL;GTT;USG obstetric,folic acid; iron + folic acid from 2nd trimester; calcium
+polycystic ovary syndrome,2,15,40,F,polycystic ovary;PCOS;PCOD,USG pelvis;LH/FSH;TSH,metformin 500 mg BD; oral contraceptive; lifestyle
+conjunctivitis,2,3,60,any,conjunctivitis,none,moxifloxacin eye drops QID x 5d; lubricating drops
+acute otitis media,1,2,30,any,otitis media,none,amoxicillin x 5-7d; paracetamol SOS

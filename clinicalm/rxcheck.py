@@ -1,0 +1,176 @@
+"""Rule-based sanity check for prescriptions in generated notes.
+
+Each DRUG entity is grouped with the ROUTE, STRENGTH, DOSE, FREQUENCY and DURATION entities on the
+same line, and checked against lexicon/drug_rules.csv: allowed forms (no "Tab. ceftriaxone"),
+per-dose and daily dose ranges, allowed frequencies, short courses of chronic drugs, and more than
+one systemic antibiotic in a note. Drugs without a rule are reported as unchecked, not as errors.
+"""
+import csv
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+FORMS = [  # (pattern on route/dose text, form)
+    (r"\b(tab|cap|po|oral|orally)\b", "oral"),
+    (r"\b(inj|iv|im|sc|infusion)\b", "injection"),
+    (r"\b(syp|syr|susp|syrup|suspension|drops?)\b", "syrup"),
+    (r"\b(mdi|inhaler|rotacaps?|puffs?|dpi)\b", "inhaler"),
+    (r"\b(neb|nebuli[sz]ation|respules?)\b", "nebulisation"),
+    (r"\b(cream|oint|ointment|gel|lotion)\b", "topical"),
+    (r"\b(sachets?|powder)\b", "powder"),
+    (r"\b(nasal|nostril)\b", "nasal"),
+]
+TIMES_PER_DAY = {"OD": 1, "BD": 2, "BID": 2, "TDS": 3, "TID": 3, "QID": 4, "HS": 1, "STAT": 1,
+                 "WEEKLY": 1 / 7, "SOS": None, "PRN": None}
+UNIT_SCALE = {"g": ("mg", 1000), "mg": ("mg", 1), "mcg": ("mcg", 1), "µg": ("mcg", 1),
+              "ug": ("mcg", 1), "iu": ("IU", 1), "k": ("IU", 1000), "ml": ("ml", 1)}
+TO_MG = {"mcg": 0.001, "mg": 1}
+
+
+def load_rules(path=ROOT / "lexicon" / "drug_rules.csv"):
+    from clinicalm.notegen import norm_generic  # notegen imports this module
+    rules = {}
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            forms = {"topical" if x in ("cream", "gel") else x for x in r["forms"].split(";")}
+            rules[norm_generic(r["generic"])] = {
+                "forms": forms, "unit": r["unit"],
+                "min": float(r["min_dose"]), "max": float(r["max_dose"]),
+                "max_daily": float(r["max_daily"]) if r["max_daily"] else None,
+                "freqs": {x.upper() for x in r["frequencies"].split(";")},
+                "chronic": r["chronic"] == "yes", "antibiotic": r["antibiotic"] == "yes"}
+    return rules
+
+
+def parse_strength(text):
+    """'500 mg' -> (500, 'mg'); '500 mg + 125 mg' -> (625, 'mg'); '60K' -> (60000, 'IU')."""
+    total, unit = 0.0, None
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)  # "60,000 IU"
+    # "160/4.5 mcg" is two components sharing one unit.
+    text = re.sub(r"(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*(mg|mcg|µg|ug)\b", r"\1 \3 + \2 \3", text)
+    for num, u in re.findall(r"(\d+(?:\.\d+)?)\s*(mg|mcg|µg|ug|g|iu|k|ml)\b", text.lower()):
+        base, scale = UNIT_SCALE[u]
+        if unit and base != unit:
+            return None
+        unit, total = base, total + float(num) * scale
+    return (total, unit) if unit else None
+
+
+def convert(value, unit, target):
+    if unit == target:
+        return value
+    if unit in TO_MG and target in TO_MG:
+        return value * TO_MG[unit] / TO_MG[target]
+    return None
+
+
+def parse_frequency(text):
+    t = text.upper().replace(" ", "")
+    m = re.fullmatch(r"(\d)-(\d)-(\d)(?:-(\d))?", t)
+    if m:
+        n = sum(int(x or 0) for x in m.groups())
+        return {1: "OD", 2: "BD", 3: "TDS", 4: "QID"}.get(n, "TDS"), n
+    for key, n in TIMES_PER_DAY.items():
+        if re.search(rf"\b{key}\b", t) or (key == "WEEKLY" and "WEEK" in t):
+            return key, n
+    if re.search(r"ONCE\s*A?\s*DAY|DAILY", text.upper()):
+        return "OD", 1
+    return None, None
+
+
+def parse_days(text):
+    t = text.lower()
+    m = re.search(r"(\d+)\s*/\s*(52|12)", t)
+    if m:
+        return int(m.group(1)) * (7 if m.group(2) == "52" else 30)
+    m = re.search(r"(\d+)\s*(d|day|days|w|wk|wks|week|weeks|m|mth|mths|month|months)\b", t)
+    if m:
+        n, u = int(m.group(1)), m.group(2)
+        return n * (1 if u.startswith("d") else 7 if u.startswith("w") else 30)
+    return None
+
+
+def orders(rec):
+    """Group each DRUG with the prescription entities on its line."""
+    text, ents = rec["text"], sorted(rec["entities"], key=lambda e: e["start"])
+    out = []
+    for i, e in enumerate(ents):
+        if e["label"] != "DRUG":
+            continue
+        line_start = text.rfind("\n", 0, e["start"]) + 1
+        line_end = text.find("\n", e["end"])
+        line_end = len(text) if line_end == -1 else line_end
+        # Only the text since the previous entity, so another drug's route is not borrowed.
+        prev_end = max([line_start] + [f["end"] for f in ents[:i] if f["end"] <= e["start"]])
+        order = {"drug": e, "before": text[prev_end:e["start"]]}
+        stop = line_end
+        for f in ents[i + 1:]:
+            if f["start"] >= line_end or f["label"] == "DRUG":
+                stop = min(stop, f["start"])
+                break
+            order.setdefault(f["label"], f)
+        order["after"] = text[e["end"]:stop]
+        # A route written just before the drug ("Tab. Dolo 650").
+        prev = ents[i - 1] if i else None
+        if prev and prev["label"] == "ROUTE" and prev["start"] >= line_start:
+            order.setdefault("ROUTE", prev)
+        out.append(order)
+    return out
+
+
+def check(rec, rules):
+    """Return (errors, unchecked drug names) for one record."""
+    errors, unchecked, antibiotics = [], [], set()
+    for o in orders(rec):
+        d = o["drug"]
+        r = rules.get(d.get("generic"))
+        if not r:
+            unchecked.append(d["text"])
+            continue
+        name = d["text"]
+        if r["antibiotic"]:
+            antibiotics.add(d["generic"])
+
+        route_text = " ".join(o[k]["text"] for k in ("ROUTE", "DOSE") if k in o) or o["before"]
+        forms = {form for pat, form in FORMS if re.search(pat, route_text.lower())}
+        if forms and not forms & r["forms"]:
+            errors.append(f"{name}: form {'/'.join(sorted(forms))} not available "
+                          f"(allowed {'/'.join(sorted(r['forms']))})")
+
+        per_dose = None
+        # Weight-based doses ("10 mg/kg") are not checked.
+        if "STRENGTH" in o and "/kg" not in o["STRENGTH"]["text"].lower():
+            s = parse_strength(o["STRENGTH"]["text"])
+            if s:
+                per_dose = convert(*s, r["unit"])
+                if per_dose is not None and not r["min"] <= per_dose <= r["max"]:
+                    errors.append(f"{name}: {o['STRENGTH']['text']} outside "
+                                  f"{r['min']:g}-{r['max']:g} {r['unit']} per dose")
+            if per_dose is not None and "DOSE" in o:
+                m = re.match(r"\s*(\d+(?:\.\d+)?|½)\s*(tab|cap|puff)", o["DOSE"]["text"].lower())
+                if m:
+                    per_dose *= 0.5 if m.group(1) == "½" else float(m.group(1))
+
+        if "FREQUENCY" in o:
+            key, n = parse_frequency(o["FREQUENCY"]["text"])
+            key = "SOS" if key == "PRN" else key
+            if key and key not in r["freqs"] and not (key == "HS" and "OD" in r["freqs"]):
+                errors.append(f"{name}: frequency {o['FREQUENCY']['text']} unusual "
+                              f"(expected {'/'.join(sorted(r['freqs']))})")
+            if n and per_dose is not None and r["max_daily"] and per_dose * n > r["max_daily"] * 1.01:
+                errors.append(f"{name}: {per_dose * n:g} {r['unit']}/day above max "
+                              f"{r['max_daily']:g}")
+
+        # Fall back to an untagged "x 5d" after the drug.
+        dur = o["DURATION"]["text"] if "DURATION" in o else (
+            re.search(r"\bx\s*\d[^,;|]*", o["after"]) or [""])[0]
+        if r["chronic"] and dur:
+            days = parse_days(dur)
+            # Indian OPD often prescribes chronic drugs until the next review (1/52 or more).
+            if days is not None and days < 7:
+                errors.append(f"{name}: long-term drug given only for {dur.strip()}")
+
+    if len(antibiotics) > 1:
+        errors.append(f"more than one antibiotic: {', '.join(sorted(antibiotics))}")
+    return errors, unchecked

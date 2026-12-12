@@ -1,0 +1,77 @@
+# ClinicaLM annotation guidelines (v0.1)
+
+These rules say what to mark in an Indian clinical note or prescription, and how. They apply both
+to the labels the generator produces automatically (silver labels) and to the subset that is
+checked by hand (gold labels for the benchmark).
+
+## Entity types
+
+| Label | What it covers | Examples |
+|---|---|---|
+| `PROBLEM` | Diagnoses, symptoms, signs, abnormal findings, known conditions | `fever`, `DM`, `HTN`, `pedal oedema`, `k/c/o CKD` -> mark `CKD` |
+| `DRUG` | A medicine, by brand or generic name, including combinations | `Dolo 650`, `Pan-D`, `metformin`, `Inj. Monocef` -> mark `Monocef` |
+| `STRENGTH` | Strength of one unit of the drug | `500 mg`, `40mg`, `60K` |
+| `DOSE` | How much is taken at a time | `1 tab`, `2 puffs`, `10 ml`, `½ tab` |
+| `FREQUENCY` | How often | `OD`, `BD`, `TDS`, `HS`, `SOS`, `1-0-1`, `once weekly` |
+| `ROUTE` | How it is given | `PO`, `IV`, `IM`, `SC`, `Inj.`, `Tab.`, `Syp.` |
+| `DURATION` | For how long | `x 5 days`, `x 1/12`, `for 2 wks`, `to continue` |
+| `TEST` | An investigation or examination | `CBC`, `HbA1c`, `RFT`, `USG abdomen`, `ECG` |
+| `RESULT` | The value or finding of a test | `9.2%`, `WNL`, `normal`, `Hb 8.1` -> mark `8.1` |
+| `PROCEDURE` | Surgery or procedure done or planned | `PTCA`, `LSCS`, `appendicectomy` |
+
+Notes:
+
+- When a regimen is written as `1-0-1` it is marked `FREQUENCY` (morning-afternoon-night).
+- `Tab.`, `Cap.`, `Syp.`, `Inj.` before a drug name are marked `ROUTE` only when they are the
+  only route information; the drug name itself is still a separate `DRUG` span.
+- Mark the shortest span that carries the meaning. `c/o fever x 3 days` -> `PROBLEM` = `fever`,
+  `DURATION` is not marked for symptoms (only for drugs).
+
+## Attributes
+
+Every `PROBLEM` carries `assertion`:
+
+| Value | When | Example |
+|---|---|---|
+| `present` | Patient has it now | `c/o fever` |
+| `absent` | Denied or ruled out | `no h/o chest pain`, `-ve for dengue`, `not a k/c/o DM` |
+| `possible` | Suspected or differential | `? enteric fever`, `r/o malaria`, `likely viral` |
+| `history` | Past, resolved | `h/o PTB 2015, completed ATT` |
+| `family` | Belongs to a relative | `F/H/o DM in mother` |
+
+Every `DRUG` carries `generic` (lower-case INN, combinations joined with ` + `), and `brand`
+(`true` when written as a brand name).
+
+Every abbreviation in the text that is in `lexicon/abbreviations.csv` is also recorded with its
+expansion, so models can be evaluated on abbreviation expansion separately.
+
+## File format
+
+One JSON object per line (`.jsonl`):
+
+```json
+{
+  "id": "acn-000123-v1",
+  "source": "augmented_clinical_notes:123",
+  "text": "55M k/c/o DM. c/o fever x 3 days. Adv: Tab. Dolo 650 TDS x 5 days",
+  "entities": [
+    {"start": 10, "end": 12, "label": "PROBLEM", "text": "DM", "assertion": "present"},
+    {"start": 18, "end": 23, "label": "PROBLEM", "text": "fever", "assertion": "present"},
+    {"start": 39, "end": 43, "label": "ROUTE", "text": "Tab."},
+    {"start": 44, "end": 52, "label": "DRUG", "text": "Dolo 650", "generic": "paracetamol", "brand": true},
+    {"start": 53, "end": 56, "label": "FREQUENCY", "text": "TDS"},
+    {"start": 57, "end": 65, "label": "DURATION", "text": "x 5 days"}
+  ]
+}
+```
+
+`start`/`end` are character offsets into `text` (end exclusive), and `text[start:end]` must equal
+the entity's `text`. `scripts/validate.py` checks this.
+
+## Silver vs gold
+
+- **Silver**: produced by `scripts/generate_notes.py`. Used for training only.
+- **Gold**: a random subset of silver notes, corrected by hand by two people where possible, with
+  agreement reported. Only gold is used for the test set.
+- **Real-world test**: Eka Care's 288 de-identified prescriptions, annotated by hand with these
+  same guidelines. Never used for training.

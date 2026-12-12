@@ -1,0 +1,125 @@
+brand,generic,strength,form,verified
+Dolo 650,paracetamol,650 mg,tablet,no
+Crocin,paracetamol,500 mg,tablet,no
+Calpol,paracetamol,500 mg,tablet,no
+Combiflam,ibuprofen + paracetamol,400 mg + 325 mg,tablet,no
+Brufen,ibuprofen,400 mg,tablet,no
+Zerodol,aceclofenac,100 mg,tablet,no
+Zerodol-SP,aceclofenac + paracetamol + serratiopeptidase,,tablet,no
+Hifenac,aceclofenac,100 mg,tablet,no
+Voveran,diclofenac,50 mg,tablet,no
+Meftal-Spas,mefenamic acid + dicyclomine,,tablet,no
+Cyclopam,dicyclomine + paracetamol,,tablet,no
+Buscopan,hyoscine butylbromide,10 mg,tablet,no
+Pan 40,pantoprazole,40 mg,tablet,no
+Pantocid,pantoprazole,40 mg,tablet,no
+Pan-D,pantoprazole + domperidone,,capsule,no
+Omez,omeprazole,20 mg,capsule,no
+Razo,rabeprazole,20 mg,tablet,no
+Rablet,rabeprazole,20 mg,tablet,no
+Razo-D,rabeprazole + domperidone,,capsule,no
+Nexpro,esomeprazole,40 mg,tablet,no
+Ondem,ondansetron,4 mg,tablet,no
+Emeset,ondansetron,4 mg,tablet,no
+Domstal,domperidone,10 mg,tablet,no
+Perinorm,metoclopramide,10 mg,tablet,no
+Digene,antacid (magnesium/aluminium hydroxide + simethicone),,gel,no
+Gelusil,antacid (magnesium/aluminium hydroxide),,tablet,no
+Cremaffin,liquid paraffin + milk of magnesia,,syrup,no
+Dulcolax,bisacodyl,5 mg,tablet,no
+Duphalac,lactulose,,syrup,no
+Electral,oral rehydration salts,,powder,no
+Udiliv,ursodeoxycholic acid,300 mg,tablet,no
+Rcifax,rifaximin,400 mg,tablet,no
+Telma 40,telmisartan,40 mg,tablet,no
+Telma-H,telmisartan + hydrochlorothiazide,40 mg + 12.5 mg,tablet,no
+Losar,losartan,50 mg,tablet,no
+Repace,losartan,50 mg,tablet,no
+Amlong,amlodipine,5 mg,tablet,no
+Stamlo,amlodipine,5 mg,tablet,no
+Amlodac,amlodipine,5 mg,tablet,no
+Cilacar,cilnidipine,10 mg,tablet,no
+Met XL,metoprolol succinate,25 mg,tablet,no
+Concor,bisoprolol,5 mg,tablet,no
+Cardivas,carvedilol,6.25 mg,tablet,no
+Lasix,furosemide,40 mg,tablet,no
+Dytor,torsemide,10 mg,tablet,no
+Aldactone,spironolactone,25 mg,tablet,no
+Sorbitrate,isosorbide dinitrate,5 mg,tablet,no
+Ecosprin 75,aspirin,75 mg,tablet,no
+Ecosprin AV,aspirin + atorvastatin,75 mg + 10 mg,capsule,no
+Clopilet,clopidogrel,75 mg,tablet,no
+Deplatt,clopidogrel,75 mg,tablet,no
+Atorva,atorvastatin,10 mg,tablet,no
+Rosuvas,rosuvastatin,10 mg,tablet,no
+Glycomet,metformin,500 mg,tablet,no
+Glycomet GP 1,glimepiride + metformin,1 mg + 500 mg,tablet,no
+Gemer,glimepiride + metformin,,tablet,no
+Amaryl,glimepiride,1 mg,tablet,no
+Janumet,sitagliptin + metformin,50 mg + 500 mg,tablet,no
+Istavel,sitagliptin,100 mg,tablet,no
+Galvus,vildagliptin,50 mg,tablet,no
+Jalra,vildagliptin,50 mg,tablet,no
+Mixtard 30/70,human insulin (soluble 30% + isophane 70%),,injection,no
+Lantus,insulin glargine,,injection,no
+Thyronorm,levothyroxine,50 mcg,tablet,no
+Eltroxin,levothyroxine,50 mcg,tablet,no
+Augmentin 625,amoxicillin + clavulanic acid,500 mg + 125 mg,tablet,no
+Moxikind-CV,amoxicillin + clavulanic acid,500 mg + 125 mg,tablet,no
+Mox,amoxicillin,500 mg,capsule,no
+Novamox,amoxicillin,500 mg,capsule,no
+Azithral,azithromycin,500 mg,tablet,no
+Azee,azithromycin,500 mg,tablet,no
+Taxim-O,cefixime,200 mg,tablet,no
+Zifi,cefixime,200 mg,tablet,no
+Monocef,ceftriaxone,1 g,injection,no
+Ciplox,ciprofloxacin,500 mg,tablet,no
+Norflox,norfloxacin,400 mg,tablet,no
+Oflox,ofloxacin,200 mg,tablet,no
+Metrogyl,metronidazole,400 mg,tablet,no
+Doxy-1,doxycycline,100 mg,capsule,no
+HCQS,hydroxychloroquine,200 mg,tablet,no
+Zentel,albendazole,400 mg,tablet,no
+Forcan,fluconazole,150 mg,tablet,no
+Zocon,fluconazole,150 mg,tablet,no
+Candid,clotrimazole,1%,cream,no
+T-Bact,mupirocin,2%,ointment,no
+Betadine,povidone-iodine,,solution,no
+Betnovate,betamethasone,0.1%,cream,no
+Allegra,fexofenadine,120 mg,tablet,no
+Cetzine,cetirizine,10 mg,tablet,no
+Okacet,cetirizine,10 mg,tablet,no
+Levocet,levocetirizine,5 mg,tablet,no
+Montair-LC,montelukast + levocetirizine,10 mg + 5 mg,tablet,no
+Montek LC,montelukast + levocetirizine,10 mg + 5 mg,tablet,no
+Ascoril,terbutaline + bromhexine + guaifenesin,,syrup,no
+Sinarest,paracetamol + phenylephrine + chlorpheniramine,,tablet,no
+Asthalin,salbutamol,100 mcg,inhaler,no
+Budecort,budesonide,,respules,no
+Duolin,levosalbutamol + ipratropium,,respules,no
+Foracort,formoterol + budesonide,,inhaler,no
+Seroflo,salmeterol + fluticasone,,inhaler,no
+Deriphyllin,etofylline + theophylline,,tablet,no
+Wysolone,prednisolone,10 mg,tablet,no
+Omnacortil,prednisolone,10 mg,tablet,no
+Dexona,dexamethasone,0.5 mg,tablet,no
+Shelcal,calcium carbonate + vitamin D3,500 mg + 250 IU,tablet,no
+Uprise-D3 60K,cholecalciferol,60000 IU,capsule,no
+Becosules,vitamin B complex + vitamin C,,capsule,no
+Neurobion Forte,vitamin B complex,,tablet,no
+Limcee,ascorbic acid,500 mg,tablet,no
+Zincovit,multivitamin + zinc,,tablet,no
+Folvite,folic acid,5 mg,tablet,no
+Orofer XT,ferrous ascorbate + folic acid,100 mg + 1.5 mg,tablet,no
+Livogen,ferrous fumarate + folic acid,,tablet,no
+Levipil,levetiracetam,500 mg,tablet,no
+Eptoin,phenytoin,100 mg,tablet,no
+Valparin,sodium valproate,200 mg,tablet,no
+Tegretol,carbamazepine,200 mg,tablet,no
+Nexito,escitalopram,10 mg,tablet,no
+Alprax,alprazolam,0.25 mg,tablet,no
+Clonotril,clonazepam,0.5 mg,tablet,no
+Stugeron,cinnarizine,25 mg,tablet,no
+Vertin,betahistine,16 mg,tablet,no
+Zyloric,allopurinol,100 mg,tablet,no
+Urimax,tamsulosin,0.4 mg,capsule,no

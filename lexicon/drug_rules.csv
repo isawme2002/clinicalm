@@ -1,0 +1,101 @@
+generic,forms,unit,min_dose,max_dose,max_daily,frequencies,chronic,antibiotic
+paracetamol,oral;syrup;injection,mg,120,1000,4000,OD;BD;TDS;QID;SOS;STAT;HS,no,no
+ibuprofen,oral;syrup,mg,100,800,2400,BD;TDS;SOS,no,no
+aceclofenac,oral,mg,100,100,200,OD;BD;SOS,no,no
+diclofenac,oral;injection;gel,mg,25,75,150,OD;BD;TDS;SOS;STAT,no,no
+naproxen,oral,mg,250,500,1000,BD;SOS,no,no
+pantoprazole,oral;injection,mg,20,40,80,OD;BD,no,no
+omeprazole,oral,mg,20,40,80,OD;BD,no,no
+rabeprazole,oral,mg,10,20,40,OD;BD,no,no
+esomeprazole,oral;injection,mg,20,40,80,OD;BD,no,no
+domperidone,oral;syrup,mg,5,10,30,OD;BD;TDS;SOS,no,no
+ondansetron,oral;syrup;injection,mg,2,8,24,OD;BD;TDS;SOS;STAT,no,no
+metoclopramide,oral;injection,mg,5,10,30,TDS;SOS;STAT,no,no
+dicyclomine,oral;injection,mg,10,20,80,TDS;SOS,no,no
+drotaverine,oral;injection,mg,40,80,240,TDS;SOS;STAT,no,no
+lactulose,syrup,ml,10,30,60,OD;BD;HS,no,no
+ceftriaxone,injection,mg,250,2000,4000,OD;BD;STAT,no,yes
+cefixime,oral;syrup,mg,100,400,400,OD;BD,no,yes
+cefuroxime,oral;injection,mg,125,500,1000,BD,no,yes
+cephalexin,oral,mg,250,500,2000,TDS;QID,no,yes
+amoxicillin,oral;syrup,mg,125,1000,3000,BD;TDS,no,yes
+amoxicillin + clavulanic acid,oral;syrup;injection,mg,228,1200,3600,BD;TDS,no,yes
+azithromycin,oral;syrup;injection,mg,100,500,500,OD,no,yes
+ciprofloxacin,oral;injection,mg,250,750,1500,BD,no,yes
+ofloxacin,oral,mg,200,400,800,BD,no,yes
+levofloxacin,oral;injection,mg,250,750,750,OD,no,yes
+nitrofurantoin,oral,mg,50,100,400,BD;QID,no,yes
+metronidazole,oral;injection,mg,200,800,2400,TDS,no,yes
+doxycycline,oral,mg,100,100,200,OD;BD,no,yes
+clarithromycin,oral,mg,250,500,1000,BD,no,yes
+metformin,oral,mg,250,1000,2550,OD;BD;TDS,yes,no
+glimepiride,oral,mg,0.5,4,8,OD;BD,yes,no
+gliclazide,oral,mg,30,160,320,OD;BD,yes,no
+sitagliptin,oral,mg,25,100,100,OD,yes,no
+vildagliptin,oral,mg,50,50,100,OD;BD,yes,no
+amlodipine,oral,mg,2.5,10,10,OD,yes,no
+cilnidipine,oral,mg,5,20,20,OD,yes,no
+telmisartan,oral,mg,20,80,80,OD,yes,no
+losartan,oral,mg,25,100,100,OD;BD,yes,no
+ramipril,oral,mg,1.25,10,10,OD;BD,yes,no
+metoprolol,oral,mg,12.5,200,200,OD;BD,yes,no
+metoprolol succinate,oral,mg,12.5,200,200,OD,yes,no
+bisoprolol,oral,mg,1.25,10,10,OD,yes,no
+carvedilol,oral,mg,3.125,25,50,BD,yes,no
+propranolol,oral,mg,10,80,160,OD;BD;TDS,yes,no
+furosemide,oral;injection,mg,20,80,160,OD;BD;STAT,no,no
+torsemide,oral;injection,mg,5,20,40,OD;BD,no,no
+spironolactone,oral,mg,12.5,50,100,OD;BD,yes,no
+hydrochlorothiazide,oral,mg,6.25,25,25,OD,yes,no
+isosorbide dinitrate,oral,mg,5,10,30,SOS;TDS,no,no
+atorvastatin,oral,mg,10,80,80,OD;HS,yes,no
+rosuvastatin,oral,mg,5,40,40,OD;HS,yes,no
+aspirin,oral,mg,75,325,325,OD;STAT,yes,no
+clopidogrel,oral,mg,75,300,300,OD;STAT,yes,no
+levothyroxine,oral,mcg,12.5,200,200,OD,yes,no
+prednisolone,oral;syrup,mg,5,60,60,OD;BD,no,no
+dexamethasone,oral;injection,mg,0.5,8,16,OD;BD;TDS;STAT,no,no
+salbutamol,inhaler;nebulisation;oral,mcg,100,5000,,SOS;TDS;QID,no,no
+budesonide,inhaler;nebulisation;oral,mcg,100,9000,9000,OD;BD,yes,no
+montelukast,oral,mg,4,10,10,OD;HS,no,no
+levocetirizine,oral;syrup,mg,2.5,5,5,OD;HS,no,no
+cetirizine,oral;syrup,mg,5,10,10,OD;HS,no,no
+fexofenadine,oral,mg,60,180,180,OD;BD,no,no
+flunarizine,oral,mg,5,10,10,OD;HS,no,no
+betahistine,oral,mg,8,24,48,BD;TDS,no,no
+cinnarizine,oral,mg,25,25,75,TDS;SOS,no,no
+levetiracetam,oral;injection,mg,250,1500,3000,BD,yes,no
+sodium valproate,oral,mg,200,1000,2500,BD;TDS,yes,no
+phenytoin,oral;injection,mg,100,300,400,OD;BD;TDS,yes,no
+carbamazepine,oral,mg,100,400,1200,BD;TDS,yes,no
+escitalopram,oral,mg,5,20,20,OD,yes,no
+clonazepam,oral,mg,0.25,2,4,OD;BD;HS;SOS,no,no
+alprazolam,oral,mg,0.25,1,3,HS;BD;SOS,no,no
+ferrous ascorbate,oral;syrup,mg,30,200,200,OD,no,no
+folic acid,oral,mg,0.4,5,5,OD,no,no
+albendazole,oral;syrup,mg,200,400,400,OD;STAT,no,no
+cholecalciferol,oral,IU,1000,60000,60000,OD;weekly,no,no
+calcium carbonate,oral,mg,250,1250,2500,OD;BD,no,no
+zinc,oral;syrup,mg,10,20,20,OD,no,no
+tamsulosin,oral,mg,0.4,0.4,0.4,OD;HS,yes,no
+dutasteride,oral,mg,0.5,0.5,0.5,OD,yes,no
+terbinafine,oral;cream,mg,250,250,250,OD,no,no
+itraconazole,oral,mg,100,200,400,OD;BD,no,no
+fluconazole,oral,mg,50,400,400,OD;STAT;weekly,no,no
+methotrexate,oral;injection,mg,2.5,25,25,weekly,yes,no
+hydroxychloroquine,oral,mg,200,400,400,OD;BD,yes,no
+pyridoxine,oral,mg,10,100,100,OD,no,no
+oral rehydration salts,powder;syrup,ml,0,1000000,,SOS;OD;BD;TDS;QID,no,no
+digoxin,oral,mcg,62.5,250,250,OD,yes,no
+warfarin,oral,mg,1,10,10,OD;HS,yes,no
+valacyclovir,oral,mg,500,1000,3000,BD;TDS,no,no
+acyclovir,oral;cream;injection,mg,200,800,4000,TDS;QID;5 times a day,no,no
+methylcobalamin,oral;injection,mcg,500,1500,1500,OD;BD,no,no
+formoterol,inhaler,mcg,4.5,24,48,BD,yes,no
+fluticasone,inhaler;nasal,mcg,50,500,1000,OD;BD,yes,no
+mupirocin,topical,%,0,100,,BD;TDS,no,no
+clotrimazole,topical,%,0,100,,BD;TDS,no,no
+lisinopril,oral,mg,2.5,40,40,OD,yes,no
+hydrocortisone,injection;oral;topical,mg,5,200,400,OD;BD;TDS;QID;STAT,no,no
+budesonide + formoterol,inhaler;nebulisation,mcg,80,830,1660,OD;BD,yes,no
+fluticasone + salmeterol,inhaler,mcg,100,550,1100,BD,yes,no
