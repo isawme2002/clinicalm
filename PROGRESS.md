@@ -111,13 +111,24 @@ abbreviations; 37 seed conditions; `validate.py`: 0 invalid records. GPU steady 
 
 ## Next steps
 
-1. ~~Overnight run~~ **done** (see Results: silver_v1). Report, slides and talking points updated
-   with the final numbers on 2026-12-13.
-2. After it finishes: `scripts/validate.py` + `scripts/rescore.py` on it, read ~30 notes, check
-   diversity (condition mix, repeated phrasing, near-duplicates), then make train/dev splits.
-3. Build a gold subset for doctor review, then start the NER baselines (BERT / ClinicalBERT) and QLoRA fine-tuning.
+**Deadline: thesis complete by end of April 2027** (Ayyas, 2026-12-13; July was too late). Project I
+closes end of January, Project II runs Feb–Mar, April is writing + buffer.
+
+| By | Must be done |
+|---|---|
+| **31 Dec 2026** | Checker false-positive fixes + rescore silver_v1; near-duplicate/diversity check; train/dev split; first NER baseline (BERT) training end-to-end; mid-term presentation. *Ayyas:* SNOMED CT/MLDS + CDCI registration, HF + Eka Care access, find the reviewing doctor. |
+| **31 Jan 2027** | Gold set ~200 notes, doctor-reviewed, with agreement; baselines BERT / Clinical BERT / scispaCy vs QLoRA Qwen; Eka Care external test; Project I write-up. **Project I done.** |
+| **28 Feb 2027** | SNOMED CT / ICD-10 / CDCI mapping; small SNOMED knowledge graph for combined concepts (e.g. HTN + HF → hypertensive heart disease). |
+| **31 Mar 2027** | ABDM FHIR R4 bundles (Condition, MedicationRequest, Observation); end-to-end evaluation; error analysis. |
+| **30 Apr 2027** | Thesis written, final demo, submission. Write chapters as each phase ends, not all in April. |
+
+Risks: SNOMED/CDCI licences take weeks (apply now); doctor availability for the gold set. Cut if late:
+zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handful of combinations.
 
 ## Log (newest first)
+
+- **2026-12-13** — Ayyas: thesis must finish by April 2027. Re-planned timeline (Next steps), updated
+  slide 13 (republished), report section 7 and talking points.
 
 - **2026-12-13** — silver_v1 finished (numbers in Results). Rebuilt progress report (also fixed
   `make_report.py` thinking the run was still going because `pgrep -f` matched shell commands), updated

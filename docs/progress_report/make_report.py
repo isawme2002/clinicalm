@@ -555,17 +555,18 @@ def build():
 
     # ---- 7 plan
     story.append(Paragraph("7. Next steps and timeline", H1))
+    p("The thesis is to be completed by April 2027, so Project I closes at the end of January and "
+      "Project II runs from February to March, leaving April for writing and buffer.")
     table([["Period", "Work"],
-           ["Dec 2026", "Finish silver_v1; fix checker false positives and re-score; diversity and "
-            "near-duplicate analysis; train/dev split; mid-term presentation"],
-           ["Jan 2027", "Gold subset (~200 notes) annotated and reviewed by a doctor; inter-annotator "
-            "agreement; access Eka Care set"],
-           ["Feb–Mar 2027", "NER baselines (BERT, Clinical BERT, scispaCy); QLoRA fine-tuning of an "
-            "open-weight model; zero-shot LLM comparison; Project I report"],
-           ["Apr–May 2027", "Project II: SNOMED CT / ICD-10 / CDCI normalisation, SNOMED CT knowledge "
-            "graph for combined concepts"],
-           ["Jun–Jul 2027", "FHIR (ABDM profiles) output, end-to-end evaluation, error analysis, thesis "
-            "writing"]],
+           ["Dec 2026", "Fix checker false positives and re-score; near-duplicate analysis; train/dev "
+            "split; first NER baseline; mid-term presentation"],
+           ["Jan 2027", "Gold subset (~200 notes) reviewed by a doctor; inter-annotator agreement; NER "
+            "baselines (BERT, Clinical BERT, scispaCy) vs QLoRA fine-tuned open-weight model; Eka Care "
+            "external test; Project I complete"],
+           ["Feb 2027", "Project II: SNOMED CT / ICD-10 / CDCI normalisation; SNOMED CT knowledge graph "
+            "for combined concepts"],
+           ["Mar 2027", "FHIR (ABDM profiles) output; end-to-end evaluation; error analysis"],
+           ["Apr 2027", "Thesis writing, final demo and buffer; submission by end of April"]],
           [3.2, 13.0], "Plan for the remaining work")
 
     # ---- references

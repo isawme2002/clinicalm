@@ -63,7 +63,7 @@ POINTS = {
     "example": ("1:00", ["Colours: blue present, grey absent, dotted possible, orange drug.",
                          "Point out brand → generic.", "Show the honest error: “No lymphadenopathy” tagged present."]),
     "limits": ("0:45", ["Four limits, briefly.", "Main message: results only on a doctor-reviewed gold set."]),
-    "next": ("0:45", ["Dec: fix checker; Jan: gold set; Feb–Mar: models.", "Project II: codes and FHIR by July."]),
+    "next": ("0:45", ["Dec: checker fixes, split, first baseline. Jan: gold set + models; Project I done.", "Feb: codes + knowledge graph. Mar: FHIR + evaluation. Apr: thesis, submit by end of April."]),
     "thanks": ("0:30", ["One-sentence summary.", "Offer the short demo if time permits.", "Thank the panel."]),
 }
 
