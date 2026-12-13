@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClinicaLM demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--ink:#14213D;--ink2:#4A5568;--paper:#FBFBF8;--card:#FFFFFF;--line:#D5DDE7;--blue:#1F6FC9;--orange:#C2541B;--good:#0B7A2A;--bad:#B42318}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink)}
+  header{background:var(--ink);color:#FBFBF8;padding:18px 32px;display:flex;align-items:baseline;gap:24px}
+  header h1{font-size:22px;margin:0}
+  header p{margin:0;color:#C9D8EA;font-size:14px}
+  nav{display:flex;gap:4px;padding:0 32px;background:#E9EEF5;border-bottom:1px solid var(--line)}
+  nav button{border:0;background:none;padding:14px 18px;font-size:15px;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent}
+  nav button.on{color:var(--ink);border-bottom-color:var(--blue);font-weight:600}
+  main{padding:24px 32px;max-width:1500px;margin:0 auto}
+  .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  select,input,button.b{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  button.b{cursor:pointer}
+  button.p{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .card h2{font-size:15px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+  .meta{font-size:13px;color:var(--ink2);margin-bottom:10px}
+  .note{font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.9;white-space:pre-wrap}
+  textarea{width:100%;min-height:220px;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.6;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+  .e{border-radius:3px;padding:1px 0;cursor:help}
+  .PROBLEM.present{background:#DCEBFB;border-bottom:3px solid var(--blue)}
+  .PROBLEM.absent{background:#ECEEF1;border-bottom:3px dashed #6B7280;text-decoration:line-through;text-decoration-color:#6B7280}
+  .PROBLEM.possible{background:#F6EBC9;border-bottom:3px dotted #8A6D1A}
+  .PROBLEM.history{background:#E9E2F7;border-bottom:3px solid #6A4CC2}
+  .PROBLEM.family{background:#D9F0EA;border-bottom:3px solid #0E7C66}
+  .DRUG{background:#FCE3D4;border-bottom:3px solid var(--orange);font-weight:600}
+  .STRENGTH,.DOSE,.FREQUENCY,.ROUTE,.DURATION{background:#FDF1EA;border-bottom:2px solid #E7A57F}
+  .TEST{background:#DDF2E3;border-bottom:3px solid var(--good)}
+  .RESULT{background:#EEF8F1;border-bottom:2px solid #7CC48F}
+  .PROCEDURE{background:#E9E2F7;border-bottom:3px solid #6A4CC2}
+  .ab{text-decoration:underline dotted #4A5568;text-underline-offset:4px;cursor:help}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;color:var(--ink2);margin-top:12px}
+  .legend span.e{font-family:"JetBrains Mono",monospace;padding:0 6px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th{text-align:left;color:var(--ink2);font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px}
+  td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+  .ok{color:var(--good);font-weight:600}
+  .err{color:var(--bad);font-weight:600}
+  .verdict{padding:12px 14px;border-radius:10px;margin-bottom:12px;font-size:15px}
+  .verdict.ok{background:#E6F4EA;border:1px solid #9BD3AB}
+  .verdict.err{background:#FDECEA;border:1px solid #F1A9A0}
+  ul{margin:6px 0 0;padding-left:20px} li{margin:4px 0;font-size:14px}
+  .stack{display:flex;flex-direction:column;gap:20px}
+  .hint{font-size:13px;color:var(--ink2)}
+  .samples{display:flex;gap:8px;flex-wrap:wrap}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>ClinicaLM demo</h1><p>Indian clinical notes → entities, assertions, generic names, prescription check · runs locally</p></header>
+<nav>
+  <button id="t1" class="on" onclick="show(1)">Silver notes</button>
+  <button id="t2" onclick="show(2)">Try it on your own text</button>
+</nav>
+<main>
+<section id="p1">
+  <div class="bar">
+    <select id="cond" onchange="filter()"><option value="">All conditions</option></select>
+    <input id="q" placeholder="Search text, e.g. Dolo" onkeydown="if(event.key==='Enter')filter()">
+    <button class="b" onclick="filter()">Search</button>
+    <button class="b" onclick="step(-1)">← Prev</button>
+    <button class="b" onclick="step(1)">Next →</button>
+    <button class="b p" onclick="randomNote()">Random note</button>
+    <span id="pos" class="hint"></span>
+  </div>
+  <div class="grid">
+    <div class="card"><div id="meta" class="meta"></div><div id="note" class="note"></div><div class="legend" id="legend1"></div></div>
+    <div class="stack" id="side1"></div>
+  </div>
+</section>
+<section id="p2" class="hidden">
+  <div class="grid">
+    <div class="stack">
+      <div class="card">
+        <h2>Type or paste a prescription</h2>
+        <textarea id="txt"></textarea>
+        <div class="bar" style="margin:12px 0 0">
+          <button class="b p" onclick="analyze()">Analyse</button>
+          <span class="hint">Samples:</span>
+          <span class="samples" id="samples"></span>
+        </div>
+        <p class="hint">Live tools: abbreviation expansion, Indian brand → generic, and the rule-based prescription checker. Problems, tests and assertions come from the NER model being trained next, so they are shown only in the silver notes.</p>
+      </div>
+      <div class="card"><h2>Result</h2><div id="note2" class="note"></div><div class="legend" id="legend2"></div></div>
+    </div>
+    <div class="stack" id="side2"></div>
+  </div>
+</section>
+</main>
+<script>
+const SAMPLES={
+ "OPD fever":"45M k/c/o DM, HTN. c/o fever x 3 days, no h/o cough.\nAdv:\nTab. Dolo 650 TDS x 3/7\nTab. Pan 40 OD BBF x 5/7\nr/v SOS",
+ "Wrong Rx":"52F k/c/o T2DM, c/o burning micturition x 2d.\nRx:\nTab. ceftriaxone 1 g BD x 5 days\nTab. Glycomet 500 mg BD x 5d\nTab. Augmentin 625 BD x 5d",
+ "Child dose":"8M c/o cough, runny nose x 2 days.\nRx:\nSyp. Calpol 250 mg TDS x 3d\nTab. levofloxacin 500 mg OD x 5d\nTab. Levocet 5 mg HS x 5d",
+ "Chronic OK":"62M k/c/o HTN, IHD. c/o exertional chest pain.\nRx:\nTab. Telma 40 OD x 1/12\nTab. Ecosprin 75 OD x 1/12\nTab. Atorva 20 mg HS x 1/12\nr/v after 1/12 with ECG"
+};
+let ids=[],cur=-1;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function show(n){for(const i of [1,2]){document.getElementById('p'+i).classList.toggle('hidden',i!==n);document.getElementById('t'+i).classList.toggle('on',i===n)}}
+function render(rec){
+  const t=rec.text,cuts=new Set([0,t.length]);
+  for(const e of rec.entities){cuts.add(e.start);cuts.add(e.end)}
+  for(const a of rec.abbreviations||[]){cuts.add(a.start);cuts.add(a.end)}
+  const pts=[...cuts].sort((a,b)=>a-b);let h="";
+  for(let i=0;i<pts.length-1;i++){
+    const s=pts[i],x=pts[i+1],seg=esc(t.slice(s,x));
+    const e=rec.entities.find(e=>e.start<=s&&x<=e.end&&e.end>e.start);
+    const a=(rec.abbreviations||[]).find(a=>a.start<=s&&x<=a.end);
+    let tip=[],cls=[];
+    if(e){cls.push('e',e.label);if(e.assertion)cls.push(e.assertion);
+      tip.push(e.label+(e.assertion?' · '+e.assertion:'')+(e.generic?' · generic: '+e.generic:'')+(e.brand?' (brand)':''))}
+    if(a){cls.push('ab');tip.push(a.abbr+' = '+a.expansion)}
+    h+=cls.length?`<span class="${cls.join(' ')}" title="${esc(tip.join('\n'))}">${seg}</span>`:seg;
+  }
+  return h;
+}
+function legend(labels){
+  const L=[["PROBLEM present","PROBLEM present"],["PROBLEM absent","PROBLEM absent"],["PROBLEM possible","PROBLEM possible"],["PROBLEM history","PROBLEM history"],["PROBLEM family","PROBLEM family"],["DRUG","drug"],["FREQUENCY","strength / dose / frequency / route / duration"],["TEST","test"],["RESULT","result"],["PROCEDURE","procedure"]];
+  return L.filter(([c])=>labels.has(c.split(' ')[0])||(c==="FREQUENCY"&&["STRENGTH","DOSE","FREQUENCY","ROUTE","DURATION"].some(l=>labels.has(l)))).filter(([c])=>!c.includes(' ')||labels.has(c))
+   .map(([c,n])=>`<span><span class="e ${c}">abc</span> ${n}</span>`).join('')+'<span><span class="ab">c/o</span> abbreviation (hover)</span>';
+}
+function labelSet(rec){const s=new Set();for(const e of rec.entities){s.add(e.label);if(e.assertion)s.add(e.label+' '+e.assertion)}return s}
+function side(rec,live){
+  const c=rec.check||{errors:[],unchecked:[]};let h="";
+  h+=`<div class="card"><h2>Prescription check</h2>`+(c.errors.length?
+   `<div class="verdict err">✗ ${c.errors.length} problem${c.errors.length>1?'s':''} found</div><ul>${c.errors.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:
+   `<div class="verdict ok">✓ No rule violations</div>`)+(c.unchecked.length?`<p class="hint">No rule yet for: ${esc(c.unchecked.join(', '))}</p>`:'')+`</div>`;
+  const drugs=rec.entities.filter(e=>e.label==='DRUG');
+  h+=`<div class="card"><h2>Drugs → generic</h2>`+(drugs.length?`<table><tr><th>Written</th><th>Generic</th><th>Brand?</th></tr>${drugs.map(d=>`<tr><td><b>${esc(d.text)}</b></td><td>${esc(d.generic||'')}</td><td>${d.brand?'yes':'no'}</td></tr>`).join('')}</table>`:'<p class="hint">No known drug found.</p>')+`</div>`;
+  if(!live){
+    const probs=rec.entities.filter(e=>e.label==='PROBLEM'),by={};
+    for(const p of probs)(by[p.assertion]=by[p.assertion]||[]).push(p.text);
+    h+=`<div class="card"><h2>Problems by assertion</h2><table>${Object.entries(by).map(([k,v])=>`<tr><td style="width:90px"><b>${k}</b></td><td>${esc(v.join(', '))}</td></tr>`).join('')}</table></div>`;
+  }
+  const ab=rec.abbreviations||[],seen=new Set();
+  const uniq=ab.filter(a=>!seen.has(a.abbr)&&seen.add(a.abbr));
+  h+=`<div class="card"><h2>Abbreviations (${uniq.length})</h2>${uniq.length?`<table>${uniq.map(a=>`<tr><td style="width:110px"><b>${esc(a.abbr)}</b></td><td>${esc(a.expansion)}</td></tr>`).join('')}</table>`:'<p class="hint">None found.</p>'}</div>`;
+  return h;
+}
+async function loadNote(id){
+  const r=await (await fetch('/api/note?id='+encodeURIComponent(id||''))).json();
+  document.getElementById('note').innerHTML=render(r);
+  document.getElementById('legend1').innerHTML=legend(labelSet(r));
+  document.getElementById('meta').textContent=`${r.id} · seed: ${r.condition} · ${r.entities.length} entities`;
+  document.getElementById('side1').innerHTML=side(r,false);
+  cur=ids.indexOf(r.id);document.getElementById('pos').textContent=cur>=0?`${cur+1} of ${ids.length}`:'';
+}
+async function filter(){
+  const c=document.getElementById('cond').value,q=document.getElementById('q').value;
+  ids=await (await fetch(`/api/notes?condition=${encodeURIComponent(c)}&q=${encodeURIComponent(q)}`)).json();
+  if(ids.length)loadNote(ids[0]);else{document.getElementById('note').textContent='No notes match.';document.getElementById('pos').textContent='0 of 0'}
+}
+function step(d){if(ids.length)loadNote(ids[(cur+d+ids.length)%ids.length])}
+function randomNote(){if(ids.length)loadNote(ids[Math.floor(Math.random()*ids.length)])}
+async function analyze(){
+  const r=await (await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:document.getElementById('txt').value})})).json();
+  document.getElementById('note2').innerHTML=render(r);
+  document.getElementById('legend2').innerHTML=legend(labelSet(r));
+  document.getElementById('side2').innerHTML=side(r,true);
+}
+(async()=>{
+  const s=await (await fetch('/api/summary')).json(),sel=document.getElementById('cond');
+  for(const [c,n] of s.conditions){const o=document.createElement('option');o.value=c;o.textContent=`${c} (${n})`;sel.appendChild(o)}
+  const sm=document.getElementById('samples');
+  for(const k in SAMPLES){const b=document.createElement('button');b.className='b';b.textContent=k;b.onclick=()=>{document.getElementById('txt').value=SAMPLES[k];analyze()};sm.appendChild(b)}
+  document.getElementById('txt').value=SAMPLES["OPD fever"];
+  await filter();analyze();
+})();
+</script>
+</body>
+</html>

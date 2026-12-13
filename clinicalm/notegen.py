@@ -26,7 +26,10 @@ SYNONYMS = {"acetaminophen": "paracetamol", "salbutamol sulfate": "salbutamol",
             "co-amoxiclav": "amoxicillin + clavulanic acid", "levothyroxine sodium": "levothyroxine",
             "metformin hydrochloride": "metformin", "vitamin d3": "cholecalciferol",
             "ors": "oral rehydration salts", "valaciclovir": "valacyclovir",
-            "aciclovir": "acyclovir", "phenytoin sodium": "phenytoin"}
+            "aciclovir": "acyclovir", "phenytoin sodium": "phenytoin",
+            "hrze": "ethambutol + isoniazid + pyrazinamide + rifampicin",
+            "4fdc": "ethambutol + isoniazid + pyrazinamide + rifampicin",
+            "inh": "isoniazid", "rifampin": "rifampicin"}
 # brands.csv form -> the route group used in rxcheck.FORMS
 BRAND_FORM = {"tablet": "oral", "capsule": "oral", "syrup": "syrup", "injection": "injection",
               "inhaler": "inhaler", "respules": "nebulisation", "cream": "topical",

@@ -39,7 +39,10 @@ def load_rules(path=ROOT / "lexicon" / "drug_rules.csv"):
                 "min": float(r["min_dose"]), "max": float(r["max_dose"]),
                 "max_daily": float(r["max_daily"]) if r["max_daily"] else None,
                 "freqs": {x.upper() for x in r["frequencies"].split(";")},
-                "chronic": r["chronic"] == "yes", "antibiotic": r["antibiotic"] == "yes"}
+                "chronic": r["chronic"] == "yes", "antibiotic": r["antibiotic"] == "yes",
+                # Below child_age: at most child_max per dose (0 = avoid in children).
+                "child_age": float(r["child_age"]) if r.get("child_age") else None,
+                "child_max": float(r["child_max_dose"]) if r.get("child_max_dose") else None}
     return rules
 
 
@@ -119,9 +122,17 @@ def orders(rec):
     return out
 
 
+def patient_age(text):
+    """Age in years from the note's opening ("7M", "12 yr F", "4YF"), or None."""
+    m = re.match(r"\W*(\d{1,3})\s*(?:y|yr|yrs|years?)?\s*(?:old)?\s*[/,-]?\s*(?:M|F|male|female)\b",
+                 text, re.I)
+    return int(m.group(1)) if m else None
+
+
 def check(rec, rules):
     """Return (errors, unchecked drug names) for one record."""
     errors, unchecked, antibiotics = [], [], set()
+    age = patient_age(rec["text"])
     for o in orders(rec):
         d = o["drug"]
         r = rules.get(d.get("generic"))
@@ -131,6 +142,9 @@ def check(rec, rules):
         name = d["text"]
         if r["antibiotic"]:
             antibiotics.add(d["generic"])
+        child = age is not None and r["child_age"] is not None and age < r["child_age"]
+        if child and r["child_max"] == 0:
+            errors.append(f"{name}: avoid in a {age}-year-old")
 
         route_text = " ".join(o[k]["text"] for k in ("ROUTE", "DOSE") if k in o) or o["before"]
         forms = {form for pat, form in FORMS if re.search(pat, route_text.lower())}
@@ -144,7 +158,12 @@ def check(rec, rules):
             s = parse_strength(o["STRENGTH"]["text"])
             if s:
                 per_dose = convert(*s, r["unit"])
-                if per_dose is not None and not r["min"] <= per_dose <= r["max"]:
+                if per_dose is not None and child and r["child_max"]:
+                    # Child doses are weight-based, so only the upper limit is checked.
+                    if per_dose > r["child_max"]:
+                        errors.append(f"{name}: {o['STRENGTH']['text']} too high for a {age}-year-old "
+                                      f"(max {r['child_max']:g} {r['unit']})")
+                elif per_dose is not None and not r["min"] <= per_dose <= r["max"]:
                     errors.append(f"{name}: {o['STRENGTH']['text']} outside "
                                   f"{r['min']:g}-{r['max']:g} {r['unit']} per dose")
             if per_dose is not None and "DOSE" in o:

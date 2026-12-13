@@ -1,0 +1,16 @@
+<section id="checker" class="foot">
+<p class="eyebrow">Quality control</p>
+<h2>A prescription checker rejects clinically wrong notes</h2>
+<table class="rise">
+<tr><th>Rule</th><th>Example it rejects</th></tr>
+<tr><td>The drug must exist in that form</td><td>Tab. ceftriaxone (injection only)</td></tr>
+<tr><td>Dose per intake within range</td><td>flunarizine 50 mg; bisoprolol 50 mg BD</td></tr>
+<tr><td>Allowed frequencies and daily maximum</td><td>betahistine OD; methotrexate daily instead of weekly</td></tr>
+<tr><td>Long-term drug not given for under 7 days</td><td>metformin x 5 days; levetiracetam x 5 days</td></tr>
+<tr><td>Child limits by age</td><td>adult montelukast 10 mg for a 12-year-old</td></tr>
+<tr><td>At most one antibiotic; TB drug doses</td><td>two antibiotics for a sore throat</td></tr>
+</table>
+<p class="small">Rejected notes are kept, so they can be re-scored when the rules change.</p>
+<div class="pageno"><span>ClinicaLM · Project I progress</span><span>8</span></div>
+<aside>Language models sometimes write prescriptions that look fine but are clinically wrong. The 8B model wrote “Tab. ceftriaxone”, which only exists as an injection, and metformin for five days, which is a lifelong drug. So I wrote a rule-based checker using the dose rules: it checks the form, the dose range, frequency and daily maximum, short courses of chronic drugs, child limits by age, more than one antibiotic, and TB doses. Notes that fail are not thrown away: they are kept so that I can re-score them when I improve the rules. This is a filter for training data, not a clinical decision support tool.</aside>
+</section>

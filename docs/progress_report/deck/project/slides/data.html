@@ -1,0 +1,13 @@
+<section id="data" class="alt foot">
+<p class="eyebrow">Data survey</p>
+<h2>No public dataset fits, so the training corpus has to be generated</h2>
+<table class="rise">
+<tr><th>Dataset</th><th>What I found</th><th style="width:420px">Use in thesis</th></tr>
+<tr><td><b>Mendeley Indian notes</b><br>10,000 notes</td><td>Template-made: only 10 diagnoses, 4 medication lines, no c/o, h/o or brands</td><td>Negative example only</td></tr>
+<tr><td><b>Augmented Clinical Notes</b><br>30,000 case reports</td><td>Real published cases with structured summaries; mostly rare diseases</td><td>10% of generation seeds</td></tr>
+<tr><td><b>Asclepius</b><br>158K instruction pairs</td><td>Machine labels, some wrong; non-commercial licence</td><td>Pre-training only</td></tr>
+<tr><td><b>Eka Care</b><br>288 real prescriptions</td><td>Real de-identified Indian prescriptions (gated)</td><td>Real-world test set</td></tr>
+</table>
+<div class="pageno"><span>ClinicaLM · Project I progress</span><span>5</span></div>
+<aside>Before generating anything I downloaded and analysed the public datasets. The Mendeley Indian notes look promising but are template-made: only ten diagnoses, four medication lines, and not a single c/o, h/o or brand name. So they are only useful as a negative example. Augmented Clinical Notes has thirty thousand real case reports, but they are mostly rare diseases, so I use them for ten percent of the seeds. Asclepius has machine labels that are sometimes wrong, so only for pre-training. Eka Care has 288 real de-identified Indian prescriptions, which will be the real-world test set. Conclusion: the training corpus has to be generated.</aside>
+</section>

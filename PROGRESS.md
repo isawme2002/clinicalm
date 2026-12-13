@@ -29,7 +29,9 @@ log). Last updated: 2026-12-12.
   Do not upgrade numpy to 2.x.
 - Not installed (needs sudo; Ayyas to run):
   `sudo apt install -y git-lfs build-essential cmake htop nvtop tmux libreoffice ttf-mscorefonts-installer`
-- Git repo in `~/clinicalm` on `main` (no remote). Repo-local identity: Ayyasamy D. First commit 5edf646.
+- Git repo in `~/clinicalm` on `main` (no remote). Repo-local identity: Ayyasamy D
+  <isawme2002@gmail.com> (his personal email; first two commits rewritten to it on 2026-12-12,
+  now ccf7800 and e2d8b39).
 
 ## Project layout
 
@@ -39,13 +41,18 @@ log). Last updated: 2026-12-12.
 | `lexicon/abbreviations.csv` | 186 Indian clinical abbreviations (thesis contribution) |
 | `lexicon/brands.csv` | 126 Indian brands → generic. **All `verified=no`** until checked against CDCI |
 | `lexicon/opd_conditions.csv` | 38 common Indian OPD conditions with weights, ages, usual tests and treatment |
-| `lexicon/drug_rules.csv` | ~100 generics: allowed forms, dose range, max daily, frequencies, chronic, antibiotic |
+| `lexicon/drug_rules.csv` | ~105 generics: allowed forms, dose range, max daily, frequencies, chronic, antibiotic, child age/max dose |
 | `clinicalm/notegen.py` | Parse tagged LLM output → spans; split listed problems; form-aware brand swap; abbreviations |
 | `clinicalm/rxcheck.py` | Rule-based prescription check (form, dose, frequency, daily max, short course of chronic drug, >1 antibiotic) |
 | `scripts/generate_notes.py` | Generator: seeds → local LLM → tagged note → record → rxcheck → `.jsonl` / `.rejects.jsonl` |
 | `scripts/validate.py` | Offset check + label statistics for a `.jsonl` |
 | `scripts/rescore.py` | Re-score pilots (accepted + rejects) with the current parser/checker |
-| `tests/test_pipeline.py` | 17 pytest tests (`.venv/bin/python -m pytest -q`) |
+| `docs/progress_report/make_report.py` | Builds the Project I progress report PDF (`ClinicaLM_Progress_Report.pdf`); all numbers computed from data/lexicons, so re-run after new data |
+| `docs/progress_report/deck/` | Source of the 14-slide presentation (Slides artifact https://claude.ai/artifact/DeZawLbsBCZHHxLDNYvVKC); speaker notes in each slide's `<aside>` |
+| `docs/progress_report/make_talk_notes.py` | Builds `ClinicaLM_Talking_Points.pdf` (per-slide points, script, likely panel questions) from the deck |
+| `clinicalm/ruletag.py` | Lexicon/regex tagger for prescription lines in free text (drugs → generic, strength, dose, frequency, route, duration, abbreviations); used by the demo; also a simple baseline |
+| `demo/app.py` + `demo/index.html` | Local demo (stdlib http.server, no new packages): browse silver notes with highlighted entities, and a "try it" tab running ruletag + rxcheck on typed text. Run `.venv/bin/python demo/app.py` → http://localhost:8765 |
+| `tests/test_pipeline.py` | 24 pytest tests (`.venv/bin/python -m pytest -q`) |
 | `data/raw/` | Downloaded datasets (git-ignored), see `data/README.md` |
 | `data/generated/` | Pilot outputs (git-ignored) |
 | `models/` | Local LLMs (git-ignored): `Qwen3-8B`, `Qwen3-32B` (both downloaded) |
@@ -88,6 +95,12 @@ Run a pilot:
 Scores use `scripts/rescore.py` (re-parses raw LLM output with the current checker), so both models are judged by the same rules.
 **Decision: Qwen3-32B (4-bit) is the generator.** 8B stays for quick tests only.
 
+**silver_v1 (first full run, seed 2026, Qwen3-32B 4-bit, RTX 5090):** 2,000 generated, **1,714 accepted
+(85.7%)**; rejects: 33 bad tags, 253 bad Rx. Ran 2026-12-12 18:53:38 → 23:17:22 IST = **4 h 24 min**,
+**7.9 s/note, 455 notes/h, 390 accepted notes/h**. 39,616 entities (23.1/note); drugs 4,185 (44% brand);
+PROBLEM assertions present 71 / absent 19 / possible 8 / history 2 / family 0.1%; 120 distinct
+abbreviations; 37 seed conditions; `validate.py`: 0 invalid records. GPU steady at ~71 °C, 450 W, no throttling.
+
 ## Pending — Ayyas (only he can do)
 
 - Hugging Face account + accept Eka Care dataset terms; `hf auth login` (also speeds downloads).
@@ -98,13 +111,38 @@ Scores use `scripts/rescore.py` (re-parses raw LLM output with the current check
 
 ## Next steps
 
-1. Add TB drugs and paediatric dose limits to `drug_rules.csv` (Rifampicin 150 mg adult passed unchecked; montelukast 10 mg in a 12-year-old).
-2. Scale: generate ~2,000 notes overnight with 32B (~8 s/note, ~4.5 h); then dedupe and check diversity.
+1. ~~Overnight run~~ **done** (see Results: silver_v1). Report, slides and talking points updated
+   with the final numbers on 2026-12-13.
+2. After it finishes: `scripts/validate.py` + `scripts/rescore.py` on it, read ~30 notes, check
+   diversity (condition mix, repeated phrasing, near-duplicates), then make train/dev splits.
 3. Build a gold subset for doctor review, then start the NER baselines (BERT / ClinicalBERT) and QLoRA fine-tuning.
 
 ## Log (newest first)
 
-- **2026-12-12** — First commit (5edf646): pipeline, lexicons, tests, docs. Data, models and
+- **2026-12-13** — silver_v1 finished (numbers in Results). Rebuilt progress report (also fixed
+  `make_report.py` thinking the run was still going because `pgrep -f` matched shell commands), updated
+  slides 10 and 14 (artifact republished) and the talking-points PDF. Not yet done: rescore, reading ~30
+  notes, diversity check, train/dev split.
+
+- **2026-12-12** — Demo UI for the presentation: `demo/app.py` (silver-note viewer with entity colours,
+  assertions, brand→generic, abbreviations, per-note checker result; "try it" tab with 4 samples: OPD
+  fever, wrong Rx, child dose, chronic OK). New `clinicalm/ruletag.py` + 2 tests (24 total). Known: lexicon
+  has no plain "Montair" brand (only Montair-LC), so it is not recognised.
+- **2026-12-12** — Presentation: 14-slide deck as a Slides artifact (link above; slide 10 numbers updated
+  to the final run on 2026-12-13) + 6-page talking-points PDF with timing
+  and 7 likely panel questions. Next: demo UI (note viewer + live abbreviation/brand/checker tools).
+- **2026-12-12** — IIT Patna asked for a Project I progress report (PDF, no template) followed by an
+  online panel presentation (date not announced yet). Built `docs/progress_report/make_report.py` → 10-page
+  report (abstract, intro, related work with 18 refs, data survey, method, results, limitations, timeline).
+  Roll number left blank (not known). Pilots re-scored with the current checker: 8B 26/48 (54%), 32B 42/48
+  (88%), v5 40/48 (83%). Reading rejects showed checker false positives to fix: ferrous-salt elemental
+  strengths, divided TB doses, H. pylori triple therapy, weekly folic acid, drotaverine BD; accepted notes
+  sometimes have k/c/o diseases contradicted by results and route written after the drug.
+- **2026-12-12** — Child dose limits (`child_age`, `child_max_dose` columns; 0 = avoid in children,
+  age read from the note's "7M"/"12 yr F" opening), adult TB drug rules + HRZE synonyms, 22 tests.
+  32B pilots rescored: v4 88%, v5 83%. Generator flushes per batch and prints an ETA. Started the
+  2,000-note overnight run (`silver_v1`).
+- **2026-12-12** — First commit (now ccf7800 after the email rewrite): pipeline, lexicons, tests, docs. Data, models and
   admin/ stay git-ignored.
 - **2026-12-12** — Qwen3-32B downloaded. 32B pilot: 92% accepted vs 8B 58% (same seeds, same
   checker) → 32B chosen. Checker fixes: "60,000 IU", PRN = SOS, route only from text right before

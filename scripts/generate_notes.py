@@ -11,6 +11,7 @@ import csv
 import json
 import random
 import sys
+import time
 from pathlib import Path
 
 import torch
@@ -190,6 +191,7 @@ def main():
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     ok = failed = rx_failed = 0
+    t0 = time.time()
     with open(out, "w") as fo, open(out.with_suffix(".rejects.jsonl"), "w") as fr:
         for b in range(0, len(seeds), args.batch):
             batch = seeds[b:b + args.batch]
@@ -229,8 +231,13 @@ def main():
                 rec = {"id": rid, "source": src, "style": st, **rec,
                        "rx_unchecked": unchecked, "tagged": tagged}
                 fo.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            print(f"{b + len(batch)}/{len(seeds)} done, {ok} ok, {failed} bad tags, "
-                  f"{rx_failed} bad prescriptions", flush=True)
+            # Flush every batch so a crash in a long run loses at most one batch.
+            fo.flush()
+            fr.flush()
+            done = b + len(batch)
+            eta = (time.time() - t0) / done * (len(seeds) - done) / 60
+            print(f"{done}/{len(seeds)} done, {ok} ok, {failed} bad tags, "
+                  f"{rx_failed} bad prescriptions, ~{eta:.0f} min left", flush=True)
 
 
 if __name__ == "__main__":

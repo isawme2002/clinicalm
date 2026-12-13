@@ -1,0 +1,20 @@
+<section id="pipeline" class="foot">
+<p class="eyebrow">Method</p>
+<h2>A local 32B model writes tagged notes; rules make the labels exact</h2>
+<div class="row" style="gap:16px;align-items:center">
+<div class="card rise" style="padding:24px"><h3 style="font-size:30px">1 · Seed</h3><p class="small">OPD scenario (90%) or case report (10%)</p></div>
+<p style="font-size:40px;color:var(--blue)">→</p>
+<div class="card rise d1" style="padding:24px"><h3 style="font-size:30px">2 · Generate</h3><p class="small">Qwen3-32B, 4-bit, writes note with inline tags</p></div>
+<p style="font-size:40px;color:var(--blue)">→</p>
+<div class="card rise d2" style="padding:24px"><h3 style="font-size:30px">3 · Parse</h3><p class="small">Tags → exact character spans</p></div>
+<p style="font-size:40px;color:var(--blue)">→</p>
+<div class="card rise d3" style="padding:24px"><h3 style="font-size:30px">4 · Brand swap</h3><p class="small">Generic → Indian brand, form-aware</p></div>
+<p style="font-size:40px;color:var(--blue)">→</p>
+<div class="card rise d4" style="padding:24px;border-color:var(--orange)"><h3 style="font-size:30px">5 · Check Rx</h3><p class="small">Drug rules reject wrong notes</p></div>
+</div>
+<p class="note" style="font-size:24px">&lt;PROBLEM assertion="absent"&gt;cough&lt;/PROBLEM&gt; … Tab. &lt;DRUG generic="paracetamol"&gt;paracetamol&lt;/DRUG&gt; &lt;STRENGTH&gt;650 mg&lt;/STRENGTH&gt;
+→ text: “no h/o cough … Tab. Dolo 650 TDS”  +  spans with generic = paracetamol, brand = true</p>
+<p class="small">Everything runs on one RTX 5090 in the office lab: no clinical text leaves the machine.</p>
+<div class="pageno"><span>ClinicaLM · Project I progress</span><span>6</span></div>
+<aside>Here is the pipeline. One: a seed — ninety percent are invented OPD scenarios drawn from 38 common Indian conditions with realistic ages and comorbidities, ten percent are case reports. Two: Qwen3-32B, quantised to 4-bit, writes the note with inline tags around each entity. Three: I strip the tags and compute character offsets from them, so the spans are always exact. Four: generic drug names are swapped for Indian brands after generation, deterministically, so I always know the correct generic. The swap is form-aware: an inhaler brand never goes after “Tab.”. Five: a rule-based prescription checker rejects clinically wrong notes. All of this runs on one local GPU.</aside>
+</section>

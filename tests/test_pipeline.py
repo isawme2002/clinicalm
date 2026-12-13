@@ -4,7 +4,8 @@ import pytest
 
 from clinicalm.notegen import (TagError, load_abbreviations, load_brands, norm_generic,
                                parse_tagged, swap_brands, to_record, validate)
-from clinicalm.rxcheck import check, load_rules, parse_days, parse_frequency, parse_strength
+from clinicalm.rxcheck import (check, load_rules, parse_days, parse_frequency, parse_strength,
+                               patient_age)
 
 BRANDS, RULES = load_brands(), load_rules()
 
@@ -91,3 +92,46 @@ def test_rxcheck_passes_sensible_prescription():
                '3. <DRUG generic="cholecalciferol">cholecalciferol</DRUG> <STRENGTH>60000 IU</STRENGTH> '
                '<FREQUENCY>weekly</FREQUENCY> <DURATION>x 8 wks</DURATION>', p=0)
     assert check(r, RULES) == ([], [])
+
+
+def test_patient_age():
+    assert patient_age("7M c/o vomiting") == 7
+    assert patient_age("12 yr F, new visit") == 12
+    assert patient_age("4YF c/o pain") == 4
+    assert patient_age("c/o fever") is None
+
+
+@pytest.mark.parametrize("tagged,expect", [
+    ('12F c/o wheeze. <DRUG generic="montelukast">montelukast</DRUG> <STRENGTH>10 mg</STRENGTH> HS',
+     "too high"),
+    ('10M c/o fever. <DRUG generic="ciprofloxacin">cipro</DRUG> <STRENGTH>250 mg</STRENGTH> BD',
+     "avoid"),
+    ('45M PTB. <DRUG generic="rifampicin">rifampicin</DRUG> <STRENGTH>150 mg</STRENGTH> OD',
+     "outside"),
+])
+def test_child_and_tb_rules(tagged, expect):
+    errors, _ = check(record(tagged, p=0), RULES)
+    assert any(expect in e for e in errors), errors
+
+
+def test_child_weight_based_dose_passes():
+    r = record('6M c/o fever. <DRUG generic="paracetamol">paracetamol</DRUG> <STRENGTH>250 mg</STRENGTH> '
+               '<FREQUENCY>TDS</FREQUENCY>\n<DRUG generic="HRZE">HRZE</DRUG> 3 tabs <FREQUENCY>OD</FREQUENCY>',
+               p=0)
+    assert check(r, RULES) == ([], [])
+
+
+def test_ruletag_brand_generic_and_implied_strength():
+    from clinicalm.ruletag import for_checker, tag
+    rec = tag("Adv: Tab. Dolo 650 TDS x 3/7\nTab. Glycomet 500 mg BD x 5d")
+    drugs = {e["text"]: e["generic"] for e in rec["entities"] if e["label"] == "DRUG"}
+    assert drugs == {"Dolo 650": "paracetamol", "Glycomet": "metformin"}
+    errors, _ = check(for_checker(rec), load_rules())
+    assert errors == ["Glycomet: long-term drug given only for x 5d"]
+
+
+def test_ruletag_child_limits():
+    from clinicalm.ruletag import for_checker, tag
+    rec = tag("8M c/o cough\nTab. Levocet 5 mg HS x 5d")
+    errors, _ = check(for_checker(rec), load_rules())
+    assert any("too high for a 8-year-old" in e for e in errors)
