@@ -562,7 +562,7 @@ def build():
             "split; first NER baseline; mid-term presentation"],
            ["Jan 2027", "Gold subset (~200 notes) reviewed by a doctor; inter-annotator agreement; NER "
             "baselines (BERT, Clinical BERT, scispaCy) vs QLoRA fine-tuned open-weight model; Eka Care "
-            "external test; Project I complete"],
+            "external test; target: Project I complete"],
            ["Feb 2027", "Project II: SNOMED CT / ICD-10 / CDCI normalisation; SNOMED CT knowledge graph "
             "for combined concepts"],
            ["Mar 2027", "FHIR (ABDM profiles) output; end-to-end evaluation; error analysis"],
