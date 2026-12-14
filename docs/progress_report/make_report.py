@@ -42,8 +42,8 @@ RUN_TARGET = 2000
 EXAMPLE_ID = "scn-2026-00021"
 
 STUDENT = "Ayyasamy D"
-ROLL = "Roll No.: ______________"
-PROGRAMME = "M.S. (Artificial Intelligence and Cyber Security)"
+ROLL = "Roll No.: PA2511AIH08"
+PROGRAMME = "M.S. in Artificial Intelligence & Cyber Security"
 SUPERVISOR = "Sampath Kumaran Ganesan, Data Scientist, Objective Medical Systems"
 TITLE = ("Adapting Large Language Models to Extract and Standardise Information "
          "from Indian Clinical Notes and Prescriptions")
