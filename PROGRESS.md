@@ -127,7 +127,7 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
-- **2026-12-14** — Roll No. PA2511AIH08 and programme name "M.S. in Artificial Intelligence & Cyber Security" added to the report title page and the cover slide.
+- **2026-12-14** — Roll No. PA2511AIH08, "Semester III" and programme name "M.S. in Artificial Intelligence & Cyber Security" added to the report title page and the cover slide.
 
 - **2026-12-14** — Slide 13, report and talking points now say "Target: Project I complete" for Jan 2027, so it is not read as already done.
 
