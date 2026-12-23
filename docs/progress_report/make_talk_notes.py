@@ -72,10 +72,13 @@ POINTS = {
     "laptop": ("0:45", ["Gemma 4 E4B on a 4 GB laptop: 79% and 83% against 92% and 83% for Qwen3-32B.",
                         "Small samples: 32B ahead once, tied once. Do not say “equal”.",
                         "A pass is not proof of medical correctness.", "silver_v1 is still the Qwen3-32B corpus."]),
+    "ner": ("1:00", ["Silver labels: 0.85. With the label rules applied: 0.93.",
+                     "Chosen by development score; the gain is from the labels, not the extra notes.",
+                     "Say: not clinical accuracy; the gold set is AI-reviewed and follows the same rules."]),
     "limits": ("1:00", ["Four limits, briefly.", "Say “AI-reviewed”; no person has checked the labels.",
                         "50 of 250 notes: serious error or unsafe treatment, in the AI’s judgement.",
                         "No doctor is involved; say so plainly."]),
-    "next": ("0:45", ["Dec: split, checker fixes, BERT run and AI review done. Jan: sample check + model scores; target to complete Project I.","Feb: codes + knowledge graph. Mar: FHIR + evaluation. Apr: thesis, submit by end of April."]),
+    "next": ("0:45", ["Dec: split, checker fixes, AI review and BERT baseline done. Jan: sample check + more models; target to complete Project I.","Feb: codes + knowledge graph. Mar: FHIR + evaluation. Apr: thesis, submit by end of April."]),
     "thanks": ("0:30", ["One-sentence summary.", "Offer the short demo if time permits.", "Thank the panel."]),
 }
 
@@ -96,6 +99,13 @@ QUESTIONS = [
      "For finding and labelling information, yes: the task is to read what is written, right or wrong. They "
      "are not examples of correct care and must not be used to teach prescribing. In the AI review’s "
      "judgement 50 of the 250 held-out notes had a serious error or unsafe treatment, and I report that."),
+    ("Does 0.93 mean the model is 93% accurate on clinical notes?",
+     "No. It is the match with the labelling rules on synthetic notes, against a gold set that only an AI has "
+     "reviewed. Much of the gain over 0.85 comes from training and gold following the same rules. Real notes "
+     "will be harder, which is why the Eka Care test matters."),
+    ("How did you choose the setup? Did you look at the gold scores?",
+     "By development F1 averaged over three seeds. I had seen the first seed’s gold scores for all four setups "
+     "before fixing that rule. The chosen setup is tied with the rules setup without the 75 recovered notes."),
     ("Why Gemma 4 E4B on the laptop?",
      "It was the best of the small models tried on the 4 GB GPU: 79% on the first 48 seeds and 83% on a second "
      "48. Qwen3-32B was ahead on the first set (92%) and tied on the second. The first corpus is still the one "
@@ -132,7 +142,7 @@ def main():
     order = json.loads((DECK / "deck.json").read_text(encoding="utf-8"))["order"]
     story = [Paragraph("ClinicaLM — progress presentation: talking points", H1),
              Paragraph("One section per slide: rough time, the points to hit, and a script you can say in your "
-                       "own words. Total about 12–13 minutes; trim slides 5, 7 and 12 if the panel gives 8.", META),
+                       "own words. Total about 13–14 minutes; trim slides 5, 7 and 12 if the panel gives 8.", META),
              Spacer(1, 8)]
     for i, sid in enumerate(order, 1):
         title, say = slide_info(sid)

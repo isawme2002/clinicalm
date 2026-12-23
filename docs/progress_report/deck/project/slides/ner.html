@@ -1,0 +1,18 @@
+<section id="ner" class="foot">
+<p class="eyebrow">Results · first baseline</p>
+<h2>BERT reaches F1 0.93 on the AI-reviewed set</h2>
+<table class="rise">
+<tr><th>Training data</th><th style="width:420px">Dev F1 (to choose)</th><th style="width:420px">Gold F1 (AI-reviewed)</th></tr>
+<tr><td>1,264 notes, silver labels</td><td>0.861 ± 0.003</td><td>0.851 ± 0.002</td></tr>
+<tr><td>1,339 notes, silver labels</td><td>0.860 ± 0.004</td><td>0.850 ± 0.001</td></tr>
+<tr><td>1,264 notes, label rules applied</td><td>0.946 ± 0.003</td><td>0.932 ± 0.003</td></tr>
+<tr><td><b>1,339 notes, label rules applied (chosen)</b></td><td><b>0.947 ± 0.004</b></td><td><b>0.934 ± 0.001</b></td></tr>
+</table>
+<div class="row rise d2">
+<div class="col"><h3>Where it gained</h3><p class="small">Test results 0.53 to 0.87, tests 0.78 to 0.93, negated problems 0.74 to 0.94. Procedures are still weakest, at 0.70.</p></div>
+<div class="col"><h3>Not clinical accuracy</h3><p class="small">No person has checked the gold set. Training and gold follow the same rules, so much of the gain is convention.</p></div>
+</div>
+<p class="small">Exact span, mean ± sample std of 3 seeds. Dev labels come from the rule script; first-seed gold scores were seen before the dev rule was set.</p>
+<div class="pageno"><span>ClinicaLM · Project I progress</span><span>13</span></div>
+<aside>The first model is a BERT baseline, scored on the 250 AI-reviewed notes. Trained on the silver labels it scores 0.85. Most of what it missed had not been marked in the silver labels either, so I applied the frozen labelling rules to the training and development labels with a script, and the score rose to 0.93. I chose the setup by the development score, and it is tied with the setup without the 75 recovered notes, so the gain comes from the labels. Please read this number with care. No person has checked the gold set. Much of the gain is because training and gold now follow the same rules. The development labels come from the same script, and I had already seen the first gold scores before fixing how to choose. So this is not clinical accuracy.</aside>
+</section>

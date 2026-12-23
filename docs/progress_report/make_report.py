@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -44,6 +45,9 @@ RUN_TARGET = 2000
 SPLIT = GEN / "split_v1"
 SILVER11 = GEN / "silver_v1.1.jsonl"
 GOLD_AI = GEN / "gold_ai_v1"
+RULES = GEN / "split_v1.1_rules"
+BERT = ROOT / "models" / "bert_rules" / "gold_scores.json"  # scripts/score_gold_ablation.py
+BERT_SEEDS = (2026, 2027, 2028)
 EXAMPLE_ID = "scn-2026-00021"
 
 STUDENT = "Ayyasamy D"
@@ -117,6 +121,18 @@ def stats(recs, rejects):
                 abbr_uses=sum(abbr.values()), abbr_distinct=len(abbr), abbr_top=abbr.most_common(12),
                 sources=src, conditions=cond, words=words, rejects=rej,
                 n_rejects=len(rejects), dup_texts=sum(v - 1 for v in texts.values() if v > 1))
+
+
+def bert_scores():
+    """Returns f(setup, get) -> (mean, sample standard deviation) of get(run) over the seeds."""
+    with open(BERT, encoding="utf-8") as f:
+        runs = json.load(f)
+
+    def over_seeds(arm, get):
+        values = [get(runs[f"{arm}_s{seed}"]) for seed in BERT_SEEDS]
+        return statistics.mean(values), statistics.stdev(values)
+
+    return over_seeds
 
 
 # ---------------------------------------------------------------- figures
@@ -290,6 +306,12 @@ def build():
         flags = list(csv.DictReader(f))
     n_flagged = len({r["note"] for r in flags})
     n_high = len({r["note"] for r in flags if r["severity"] == "high"})
+    bert = bert_scores()
+    f1 = lambda arm, part: bert(arm, lambda r: r[part]["micro"]["f1"])
+    pm = lambda m: f"{m[0]:.3f} ± {m[1]:.3f}"
+    n_train_all = len(jsonl(RULES / "train.jsonl"))
+    n_label_changes = len(jsonl(RULES / "changes.jsonl"))
+    gold_f1, silver_f1 = f1("both", "gold"), f1("silver", "gold")
     run_state = ("complete" if not ri["running"] and n_done >= RUN_TARGET
                  else f"in progress ({n_done:,} of {RUN_TARGET:,} notes generated at the time of writing)")
 
@@ -351,8 +373,11 @@ def build():
       f"the same run pass it. The labels of the held-out pool have been reviewed by an AI (Claude); no doctor or "
       f"other person has checked them. In the AI's judgement, {n_high} of those {n_gold} notes contain a serious "
       f"clinical error or unsafe treatment although they passed the checker. A smaller model, Gemma 4 E4B, now "
-      f"runs the same pipeline on a laptop with a 4 GB GPU and passed 79–83% of notes in two samples of 48. Next "
-      f"steps are to score NER baselines on the AI-reviewed set and to fine-tune a model with QLoRA.")
+      f"runs the same pipeline on a laptop with a 4 GB GPU and passed 79–83% of notes in two samples of 48. A BERT "
+      f"baseline scores an exact-span micro F1 of {gold_f1[0]:.3f} on the AI-reviewed set, against "
+      f"{silver_f1[0]:.3f} when trained on the unmodified silver labels. Much of that gain comes from the training "
+      f"and gold labels following the same rules, so it is not a measure of clinical accuracy. Next steps are a "
+      f"check of the gold labels by a person, further baselines and a QLoRA fine-tuned model.")
 
     # ---- 1 introduction
     story.append(Paragraph("1. Introduction", H1))
@@ -430,11 +455,13 @@ def build():
     # ---- 4 method
     story.append(Paragraph("4. Method", H1))
     story.append(Paragraph("4.1 Annotation scheme", H2))
-    p("An annotation guideline (v0.1) defines ten entity types and an assertion attribute (Table 2). "
+    p("An annotation guideline (v1.0) defines ten entity types and an assertion attribute (Table 2). "
       "Every DRUG also carries its generic name (combinations joined as <i>a + b</i>) and whether it was "
       "written as a brand. Every abbreviation found in the lexicon is stored with its expansion, so "
       "abbreviation expansion can be evaluated separately. A named disease or abnormality reported by a "
-      "test (<i>ECG: LVH</i>) is a PROBLEM with an assertion, and the value of a test is a RESULT.")
+      "test (<i>ECG: LVH</i>) is a PROBLEM with an assertion, and the value of a test is a RESULT. This is one "
+      "of ten rules for cases the guideline did not cover; they were written during the AI review of the gold "
+      "pool (Section 5.7) and then frozen.")
     table([["Label", "Covers", "Examples"],
            ["PROBLEM", "Diagnoses, symptoms, signs, known conditions", "fever, DM, pedal oedema"],
            ["DRUG", "Medicine by brand or generic name", "Dolo 650, Pan-D, metformin"],
@@ -612,19 +639,65 @@ def build():
     p("A random sample of 50 notes, with the original labels, has been set aside for a check by a person. "
       "That check has not been done, so no agreement figure is reported.")
 
-    story.append(Paragraph("5.8 First NER baseline", H2))
-    p(f"A BERT baseline has been trained end to end on the {n_train:,} training notes. Its development scores "
-      "are measured against silver labels and only show that training works, so they are not reported here.")
+    story.append(Paragraph("5.8 NER baseline (BERT)", H2))
+    p("A BERT model (bert-base-cased [4]; 5 epochs, batch 8, learning rate 3e-5) was trained on the laptop to "
+      "tag the ten entity types and to give each PROBLEM an assertion. It is scored on the AI-reviewed gold pool "
+      "by exact span: an entity counts only if its start, end and label all match.")
+    p(f"The first run, trained on the silver labels, mostly missed entities that the silver labels had not "
+      f"marked either. A script therefore applied the frozen rules to the training and development labels "
+      f"({n_label_changes:,} span removals and additions). It works by pattern matching and never opens the gold "
+      f"pool. Four setups were then trained with three seeds each: with and without the rules, and with and "
+      f"without the {n_train_all - n_train} notes recovered by the checker fixes.")
+    table([["Training notes", "Training labels", "Development F1", "Gold F1"],
+           *[[f"{n:,}", labels, pm(f1(arm, "dev_rules")), pm(f1(arm, "gold"))] for arm, n, labels in (
+               ("silver", n_train, "silver"), ("notes", n_train_all, "silver"),
+               ("rules", n_train, "rules applied"), ("both", n_train_all, "rules applied (chosen)"))]],
+          [2.8, 5.0, 4.2, 4.2], "BERT micro F1, mean ± sample standard deviation over three seeds "
+          "(development labels have the rules applied)")
+    best = lambda key: bert("both", lambda r: r["gold"]["micro"][key])[0]
+    p(f"The setup with the rules and {n_train_all:,} notes was chosen by mean development F1, not by the gold "
+      f"score. Its gold precision is {best('precision'):.3f} and its recall {best('recall'):.3f}. It is tied "
+      f"with the {n_train:,}-note rules setup within the spread, so the recovered notes add nothing that can be "
+      f"measured here; the gain comes from the labels.")
+    gold_of = lambda arm, group, name: bert(arm, lambda r: r["gold"][group][name]["f1"])[0]
+    with open(BERT, encoding="utf-8") as f:
+        counts = json.load(f)["both_s2026"]["gold"]
+    rows = [[name, f"{v['gold']:,}", f"{gold_of('silver', 'labels', name):.2f}",
+             f"{gold_of('both', 'labels', name):.2f}"]
+            for name, v in sorted(counts["labels"].items(), key=lambda kv: -kv[1]["gold"])]
+    rows.append(["PROBLEM with assertion <i>absent</i>", f"{counts['assertions']['absent']['gold']:,}",
+                 f"{gold_of('silver', 'assertions', 'absent'):.2f}",
+                 f"{gold_of('both', 'assertions', 'absent'):.2f}"])
+    table([["Label", "Gold mentions", "Silver labels", "Chosen setup"], *rows],
+          [6.4, 3.0, 3.4, 3.4], "Gold F1 by label, mean of three seeds")
+    p("<b>How to read these scores.</b>")
+    bullets([
+        "They are not clinical accuracy. The gold labels were reviewed by an AI, and no doctor or other person "
+        "has checked them.",
+        "Much of the gain is labelling convention. Training and gold labels follow the same ten rules, which were "
+        "written during the AI review and then frozen by the author; the script that applies them was also "
+        "written by the AI.",
+        f"Development scores favour the setups with rules, because the development labels come from the same "
+        f"script as their training labels. Against silver development labels the order reverses "
+        f"({f1('silver', 'dev_silver')[0]:.3f} against {f1('both', 'dev_silver')[0]:.3f}). They are used only to "
+        f"choose a setup.",
+        "The gold scores of the first seed of all four setups were seen before choosing by development score "
+        "was fixed as the rule.",
+        "On 40 training notes not used while writing the rules, the AI judged about 10 of 250 script changes "
+        "wrong; missed mentions were not counted.",
+    ])
 
     # ---- 6 limitations
     story.append(Paragraph("6. Limitations and ethics", H1))
     bullets([
         "<b>Silver labels are unverified.</b> Tags come from the model; some spans or assertions will be "
-        "wrong, so no model result is reported against them.",
+        "wrong, so scores against them are not quoted as results.",
         "<b>The gold set is AI-reviewed, not human-verified.</b> One AI reviewer started from the silver labels, "
         "so it may have left errors in place, and both the notes and the review come from language models. "
         "Models trained on silver labels will also differ from it where the labelling conventions differ, so "
         "part of any drop in score will be convention rather than error.",
+        "<b>The BERT score is not clinical accuracy.</b> It shows how well the model follows the labelling rules "
+        "on synthetic notes, against a gold set that no person has checked (Section 5.8).",
         f"<b>Unsafe treatment in accepted notes.</b> In the AI review's judgement, {n_high} of the {n_gold} "
         "held-out notes contain a serious clinical error or unsafe treatment although they passed the checker, "
         "and the rest of the corpus is likely to be similar. The notes are training text for finding and "
@@ -652,9 +725,10 @@ def build():
       "Project II runs from February to March, leaving April for writing and buffer.")
     table([["Period", "Work"],
            ["Dec 2026", "Done: near-duplicate check, train/dev/gold split, laptop set-up, checker fixes and "
-            "silver_v1.1, first BERT training run, AI review of the gold pool. Remaining: mid-term presentation"],
-           ["Jan 2027", "Human check of a sample of the AI-reviewed gold set; NER baselines (BERT, Clinical "
-            "BERT, scispaCy) and a QLoRA fine-tuned open-weight model scored on the gold set; Eka Care "
+            "silver_v1.1, AI review of the gold pool, label rules frozen, BERT baseline scored on the "
+            "AI-reviewed set. Remaining: mid-term presentation"],
+           ["Jan 2027", "Human check of a sample of the AI-reviewed gold set; Clinical BERT and scispaCy "
+            "baselines and a QLoRA fine-tuned open-weight model scored on the same set; Eka Care "
             "external test; target: Project I complete"],
            ["Feb 2027", "Project II: SNOMED CT / ICD-10 / CDCI normalisation; SNOMED CT knowledge graph "
             "for combined concepts"],
