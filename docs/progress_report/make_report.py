@@ -11,7 +11,9 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -39,6 +41,7 @@ REJECTS = GEN / "silver_v1.rejects.jsonl"
 LOG = GEN / "silver_v1.log"
 RUN_START = dt.datetime(2026, 12, 12, 18, 53, 38)
 RUN_TARGET = 2000
+SPLIT = GEN / "split_v1"
 EXAMPLE_ID = "scn-2026-00021"
 
 STUDENT = "Ayyasamy D"
@@ -55,18 +58,18 @@ TITLE = ("Adapting Large Language Models to Extract and Standardise Information 
 def jsonl(path):
     if not path.exists():
         return []
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
 def csv_rows(name):
-    with open(ROOT / "lexicon" / name) as f:
+    with open(ROOT / "lexicon" / name, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
 def run_info(n_done):
     # pgrep -f also matches shells whose command line mentions the script, so trust the count first
-    running = n_done < RUN_TARGET and subprocess.run(
+    running = n_done < RUN_TARGET and shutil.which("pgrep") and subprocess.run(
         ["pgrep", "-f", "python.*generate_notes.py --n 2000"], capture_output=True).returncode == 0
     end = dt.datetime.fromtimestamp(LOG.stat().st_mtime) if LOG.exists() else dt.datetime.now()
     secs = (end - RUN_START).total_seconds()
@@ -182,11 +185,16 @@ def pipeline_fig(path):
 
 
 # ---------------------------------------------------------------- PDF styles
-pdfmetrics.registerFont(TTFont("Serif", "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf"))
-pdfmetrics.registerFont(TTFont("Serif-B", "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"))
-pdfmetrics.registerFont(TTFont("Serif-I", "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf"))
-pdfmetrics.registerFont(TTFont("Serif-BI", "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf"))
-pdfmetrics.registerFont(TTFont("Mono", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"))
+def font(linux, windows):
+    path = Path("/usr/share/fonts/truetype") / linux
+    return str(path if path.exists() else Path("C:/Windows/Fonts") / windows)
+
+
+pdfmetrics.registerFont(TTFont("Serif", font("liberation/LiberationSerif-Regular.ttf", "times.ttf")))
+pdfmetrics.registerFont(TTFont("Serif-B", font("liberation/LiberationSerif-Bold.ttf", "timesbd.ttf")))
+pdfmetrics.registerFont(TTFont("Serif-I", font("liberation/LiberationSerif-Italic.ttf", "timesi.ttf")))
+pdfmetrics.registerFont(TTFont("Serif-BI", font("liberation/LiberationSerif-BoldItalic.ttf", "timesbi.ttf")))
+pdfmetrics.registerFont(TTFont("Mono", font("dejavu/DejaVuSansMono.ttf", "consola.ttf")))
 pdfmetrics.registerFontFamily("Serif", normal="Serif", bold="Serif-B", italic="Serif-I", boldItalic="Serif-BI")
 
 BODY = ParagraphStyle("body", fontName="Serif", fontSize=11, leading=14.5, alignment=TA_JUSTIFY,
@@ -264,11 +272,12 @@ def build():
     ri = run_info(n_done)
     abbrs, brands = csv_rows("abbreviations.csv"), csv_rows("brands.csv")
     conds, rules = csv_rows("opd_conditions.csv"), csv_rows("drug_rules.csv")
-    out = subprocess.run([str(ROOT / ".venv/bin/python"), "-m", "pytest", "-q", "--collect-only"], cwd=ROOT,
+    out = subprocess.run([sys.executable, "-m", "pytest", "-q", "--collect-only"], cwd=ROOT,
                          capture_output=True, text=True).stdout
     n_tests = int(re.search(r"(\d+) tests? collected", out).group(1))
     acc_pct = 100 * s["n"] / max(n_done, 1)
     n_ent = sum(s["labels"].values())
+    n_train, n_dev, n_gold = (len(jsonl(SPLIT / f"{k}.jsonl")) for k in ("train", "dev", "gold_pool"))
     run_state = ("complete" if not ri["running"] and n_done >= RUN_TARGET
                  else f"in progress ({n_done:,} of {RUN_TARGET:,} notes generated at the time of writing)")
 
@@ -325,7 +334,10 @@ def build():
       + (f"The first large run of {n_done:,} notes yielded {s['n']:,} accepted notes ({acc_pct:.0f}%) with "
          f"{n_ent:,} entity mentions." if run_state == "complete" else
          f"The first large run ({run_state}) has yielded {s['n']:,} accepted notes with {n_ent:,} entity "
-         f"mentions.") + f" Next steps are a doctor-reviewed gold subset, NER baselines and QLoRA fine-tuning.")
+         f"mentions.") + f" It is split into {n_train:,} training notes, {n_dev} development notes and a "
+      f"held-out pool of {n_gold} notes for the gold set. A smaller model, Gemma 4 E4B, now runs the same "
+      f"pipeline on a laptop with a 4 GB GPU and passed 79–83% of notes in two samples of 48. Next steps are "
+      f"a hand-corrected gold set, NER baselines and QLoRA fine-tuning.")
 
     # ---- 1 introduction
     story.append(Paragraph("1. Introduction", H1))
@@ -397,8 +409,8 @@ def build():
             "Gated on Hugging Face", "Real-world test set (access pending)"]],
           [3.4, 3.2, 5.6, 4.0], "Public datasets examined")
     p("<b>Conclusion.</b> No public dataset contains annotated Indian OPD shorthand, so the training "
-      "corpus has to be generated, with the real Eka Care prescriptions and a doctor-reviewed gold "
-      "subset kept for evaluation.")
+      "corpus has to be generated, with the real Eka Care prescriptions and a hand-corrected gold "
+      "set kept for evaluation.")
 
     # ---- 4 method
     story.append(Paragraph("4. Method", H1))
@@ -459,11 +471,12 @@ def build():
            ["TB drug dose ranges, fixed-dose combinations", "rifampicin, isoniazid, HRZE"]],
           [7.2, 9.0], "Prescription checker rules")
     story.append(Paragraph("4.4 Engineering", H2))
-    p(f"All generation runs locally on one NVIDIA RTX 5090 (32 GB) with Qwen3-32B loaded in 4-bit NF4 "
-      f"(about 30 GB of GPU memory), so no clinical text leaves the machine. The code is in a git "
-      f"repository with {n_tests} automated tests covering tag parsing, list splitting, brand swap, "
-      f"abbreviations and the checker. A re-scoring script re-parses every raw output with the current "
-      f"checker so that pilots run at different times are judged by the same rules.")
+    p(f"silver_v1 was generated locally on one NVIDIA RTX 5090 (32 GB) with Qwen3-32B loaded in 4-bit NF4 "
+      f"(about 30 GB of GPU memory). Development has since moved to a laptop with a 4 GB GTX 1650, where the "
+      f"same pipeline runs Gemma 4 E4B [19] through Ollama (Section 5.6). In both set-ups no clinical text "
+      f"leaves the machine. The code is in a git repository with {n_tests} automated tests. A re-scoring "
+      f"script re-parses every raw output with the current checker so that pilots run at different times are "
+      f"judged by the same rules.")
 
     # ---- 5 results
     story.append(Paragraph("5. Results", H1))
@@ -515,11 +528,14 @@ def build():
     story.append(Paragraph("5.3 Rejected notes", H2))
     rej_rows = [["Reason", "Notes"]] + [[k, v] for k, v in s["rejects"].most_common()]
     table(rej_rows, [12.2, 4.0], f"Reasons for rejection ({s['n_rejects']} notes)")
-    p("Most rejections are genuine: an anticonvulsant or metformin prescribed for five days, an adult "
-      "dose for a child, two antibiotics. Reading the rejects also shows checker false positives to fix "
-      "before the next run: elemental-iron strengths of ferrous salts, divided TB doses, H. pylori "
-      "triple therapy (two antibiotics by design), weekly folic acid with methotrexate, and drotaverine "
-      "BD. The rejects are kept, so they can be re-scored after the rules are corrected.")
+    p("Many rejections are genuine: an anticonvulsant or metformin prescribed for five days, an adult "
+      "dose for a child, two antibiotics. Reading the rejects also shows likely checker false positives to "
+      "fix before the next run: the combined strength of an inhaler read as the formoterol dose, ORS and "
+      "lactulose written only as <i>oral</i>, drotaverine BD, and weekly folic acid with methotrexate. "
+      "Ferrous ascorbate written as 300 mg still has to be checked (salt or elemental strength). The "
+      "rejected TB lines give one tablet's strength with no tablet count, which reads as an underdose, and "
+      "the rejected <i>H. pylori</i> notes have broken tags, so neither is a fault in the dose rules. The "
+      "rejects are kept, so they can be re-scored after the rules are corrected.")
 
     story.append(Paragraph("5.4 Example", H2))
     ex = next((r for r in recs if r["id"] == EXAMPLE_ID), recs[0] if recs else None)
@@ -536,11 +552,40 @@ def build():
                  else f"generic = {e.get('generic')}, brand = {str(bool(e.get('brand'))).lower()}")]
                for e in ents], [4.5, 2.6, 9.1], "Selected entities of the example note")
 
+    story.append(Paragraph("5.5 Split for training and evaluation", H2))
+    table([["Part", "Notes", "Use"],
+           ["Train", f"{n_train:,}", "Model training"],
+           ["Development", f"{n_dev}", "Model selection and tuning (silver labels)"],
+           ["Gold pool", f"{n_gold}", "Held out; to be corrected by hand for evaluation"]],
+          [3.6, 2.2, 10.4], "Split of silver_v1")
+    p("The split is stratified by seed condition, and near-duplicate notes (word 3-gram Jaccard of 0.5 or "
+      "more) are kept in the same part. There are no exact copies, but the notes resemble each other, so "
+      "scores on the development set are likely to be optimistic.")
+
+    story.append(Paragraph("5.6 Running on a laptop", H2))
+    p("Smaller models were compared on a laptop (GTX 1650, 4 GB) using the seeds and checker of the "
+      "earlier pilots.")
+    table([["Model", "Seed 42 (n = 48)", "Seed 7 (n = 48)", "Bad tags / bad Rx (seed 42)"],
+           ["Qwen3-32B 4-bit (server, for reference)", "42 (88%)", "40 (83%)", "1 / 5"],
+           ["Gemma 4 E4B (laptop)", "38 (79%)", "40 (83%)", "2 / 8"],
+           ["Qwen3.5 4B (laptop)", "28 (58%)", "not run", "7 / 13"],
+           ["Qwen3-8B (server)", "26 (54%)", "not run", "5 / 17"],
+           ["Gemma 4 E2B (laptop)", "26 (54%)", "not run", "11 / 11"]],
+          [6.4, 3.0, 2.8, 4.0], "Accepted notes by model")
+    p("Gemma 4 E4B was chosen for the laptop. It takes about 10–20 seconds a note, so 2,000 notes is roughly "
+      "one overnight run. The two samples are small, and the server run on seed 42 predates a small prompt "
+      "fix, so E4B should be read as close to the 32B model rather than equal to it. Passing the checker does "
+      "not make a note medically correct: one accepted E4B note prescribed Brufen and aspirin in a possible "
+      "ectopic pregnancy. silver_v1 was written by Qwen3-32B and is unchanged.")
+
     # ---- 6 limitations
     story.append(Paragraph("6. Limitations and ethics", H1))
     bullets([
         "<b>Silver labels are unverified.</b> Tags come from the model; some spans or assertions will be "
-        "wrong. A gold subset reviewed by a doctor is required before any result is reported.",
+        "wrong. A hand-corrected gold set is required before any model result is reported.",
+        "<b>No clinical review.</b> No doctor takes part in this work. Hand correction can fix labels, but it "
+        "does not establish that a note or prescription is medically right, and passing the checker does not "
+        "either.",
         "<b>Internal consistency.</b> Reading accepted notes shows slips the checker cannot see: a "
         "k/c/o disease contradicted by normal results, the route written after the drug (<i>Vertin 16 mg "
         "TDS Tab.</i>), or a chronic drug given only until the next review. A consistency check and a "
@@ -560,11 +605,11 @@ def build():
     p("The thesis is to be completed by April 2027, so Project I closes at the end of January and "
       "Project II runs from February to March, leaving April for writing and buffer.")
     table([["Period", "Work"],
-           ["Dec 2026", "Fix checker false positives and re-score; near-duplicate analysis; train/dev "
-            "split; first NER baseline; mid-term presentation"],
-           ["Jan 2027", "Gold subset (~200 notes) reviewed by a doctor; inter-annotator agreement; NER "
-            "baselines (BERT, Clinical BERT, scispaCy) vs QLoRA fine-tuned open-weight model; Eka Care "
-            "external test; target: Project I complete"],
+           ["Dec 2026", "Done: near-duplicate check, train/dev/gold split, laptop set-up. Remaining: fix "
+            "checker false positives and re-score; first NER baseline; mid-term presentation"],
+           ["Jan 2027", "Hand-corrected gold set from the held-out pool (agreement measured if a second "
+            "annotator is available); NER baselines (BERT, Clinical BERT, scispaCy) vs QLoRA fine-tuned "
+            "open-weight model; Eka Care external test; target: Project I complete"],
            ["Feb 2027", "Project II: SNOMED CT / ICD-10 / CDCI normalisation; SNOMED CT knowledge graph "
             "for combined concepts"],
            ["Mar 2027", "FHIR (ABDM profiles) output; end-to-end evaluation; error analysis"],
@@ -602,6 +647,7 @@ def build():
         "Synthetic Indian clinical discharge summaries. Mendeley Data, doi:10.17632/nn5r5htbpx.1.",
         "Eka Care. medical_records_parsing_validation_set. Hugging Face datasets (gated).",
         "A. G. Bonnet. Augmented Clinical Notes. Hugging Face datasets, AGBonnet/augmented-clinical-notes.",
+        "Google DeepMind. Gemma 4 model card. ai.google.dev/gemma/docs/core/model_card_4, 2026.",
     ]
     for i, r in enumerate(refs, 1):
         story.append(Paragraph(f"[{i}]&nbsp;&nbsp;{r}", REF))

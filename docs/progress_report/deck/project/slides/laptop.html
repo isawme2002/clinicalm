@@ -1,0 +1,18 @@
+<section id="laptop" class="foot">
+<p class="eyebrow">Results · laptop model</p>
+<h2>A 4 GB laptop can now run the same pipeline</h2>
+<table class="rise">
+<tr><th>Model (accepted out of 48 notes)</th><th style="width:380px">Seed 42</th><th style="width:380px">Seed 7</th></tr>
+<tr><td>Qwen3-32B, 4-bit (office server)</td><td>88%</td><td>83%</td></tr>
+<tr><td><b>Gemma 4 E4B (laptop)</b></td><td><b>79%</b></td><td><b>83%</b></td></tr>
+<tr><td>Qwen3.5 4B (laptop)</td><td>58%</td><td>not run</td></tr>
+<tr><td>Qwen3-8B (office server)</td><td>54%</td><td>not run</td></tr>
+<tr><td>Gemma 4 E2B (laptop)</td><td>54%</td><td>not run</td></tr>
+</table>
+<div class="row rise d2">
+<div class="col"><h3>Chosen: Gemma 4 E4B</h3><p class="small">About 10–20 s a note, so 2,000 notes is roughly one night. silver_v1 is still the Qwen3-32B corpus.</p></div>
+<div class="col"><h3>A pass is not proof</h3><p class="small">One accepted note gave Brufen and aspirin in a possible ectopic pregnancy.</p></div>
+</div>
+<div class="pageno"><span>ClinicaLM · Project I progress</span><span>12</span></div>
+<aside>Since the first run I have also tried smaller models on my laptop, which has only a 4 GB GPU. With the same seeds and the same checker, Gemma 4 E4B passed 79 percent of notes on the first set and 83 percent on a second set, against 88 and 83 for Qwen3-32B. The samples are small, so I read this as close to the 32B model, not equal to it. It takes about 10 to 20 seconds a note. But passing the checker does not mean the note is medically right: one accepted note prescribed Brufen and aspirin in a possible ectopic pregnancy. The first corpus is still the one written by Qwen3-32B.</aside>
+</section>

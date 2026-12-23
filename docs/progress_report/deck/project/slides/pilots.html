@@ -26,10 +26,10 @@
 <p><b>Same seeds, same rules:</b> 8B 26/48 accepted, 32B 42/48.</p>
 <p><b>8B errors:</b> zinc 150 mg, Tab. ceftriaxone, metformin x 5 days.</p>
 <p><b>32B:</b> correct heart-failure and angina regimens, child zinc 10 mg; about 8 s per note.</p>
-<p><b>Decision:</b> Qwen3-32B in 4-bit is the generator.</p>
+<p><b>Decision:</b> Qwen3-32B in 4-bit writes the first corpus.</p>
 <p class="small">Accepted = passes tag parsing and the prescription checker; all pilots re-scored with the current rules.</p>
 </div>
 </div>
 <div class="pageno"><span>ClinicaLM · Project I progress</span><span>9</span></div>
-<aside>Before the big run I ran pilots to choose the generator. On the same 48 seeds and the same rules, the 8B model produced only 54 percent acceptable notes, with errors like zinc 150 mg and Tab. ceftriaxone. The 32B model, in 4-bit so it fits on one GPU, produced 88 percent, and the notes were clinically much better on manual reading — correct heart-failure regimens, paediatric doses. On new seeds it stayed at 83 percent. It takes about 8 seconds a note. So the decision was clear: Qwen3-32B is the generator. Note that all pilots were re-scored with the same current rules, so the comparison is fair.</aside>
+<aside>Before the big run I ran pilots to choose the generator. On the same 48 seeds and the same rules, the 8B model produced only 54 percent acceptable notes, with errors like zinc 150 mg and Tab. ceftriaxone. The 32B model, in 4-bit so it fits on one GPU, produced 88 percent, and the notes were clinically much better on manual reading — correct heart-failure regimens, paediatric doses. On new seeds it stayed at 83 percent. It takes about 8 seconds a note. So the decision was clear: Qwen3-32B writes the first corpus. Note that all pilots were re-scored with the same current rules, so the comparison is fair.</aside>
 </section>
