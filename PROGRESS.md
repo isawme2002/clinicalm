@@ -2,7 +2,7 @@
 
 **Read this first when resuming.** It records where the work stands, what was decided and why,
 and what to do next. Update it at the end of every piece of work (newest entries at the top of the
-log). Last updated: 2026-12-12.
+log). Last updated: 2026-12-23.
 
 ## Who and what
 
@@ -21,8 +21,11 @@ log). Last updated: 2026-12-12.
 
 ## Machine and environment
 
-- Office R&D workstation (approved by Ayyas for thesis work): RTX 5090 32 GB, Core Ultra 9 285K,
-  122 GB RAM, Ubuntu 26.04. Ayyas's own laptop (HP Victus, 4 GB GPU) is backup only.
+- **Development server (from 2026-12-23): Ayyas's laptop**, HP Victus 16, GTX 1650 4 GB, Ryzen 5 5600H,
+  39 GB RAM, Windows 11. Repo at `D:\Development\clinicallm`, Python 3.12 venv `.venv`, torch 2.11 cu128
+  (CUDA works), `requirements.txt` installed, Ollama 0.40. Visual C++ Redistributable needed for torch.
+- Office R&D workstation (where silver_v1 was made): RTX 5090 32 GB, Core Ultra 9 285K, 122 GB RAM,
+  Ubuntu 26.04. The notes below on `~/clinicalm` are about this machine.
 - Python env: `~/clinicalm/.venv` (uv, Python 3.12). torch 2.11 cu128, transformers 5.21, peft,
   trl, bitsandbytes, spaCy 3.8 + scispaCy 0.6.2, pytest.
 - **Pinned because of scispaCy:** numpy 1.26.4, pandas 2.2.3, thinc 8.3, contourpy < 1.3.3.
@@ -39,9 +42,13 @@ log). Last updated: 2026-12-12.
 - GitHub (`isawme2002/clinicalm`) holds code, docs and this file only. **Not in git:** `models/` (77 GB),
   `.venv/`, `data/` (silver_v1 etc.), `admin/`. Copy data with
   `scp -r oms@192.168.10.253:/home/oms/clinicalm/data .` (office network only).
-- Laptop = HP Victus, GTX 1650 4 GB, Windows 11: fine for code, report, slides, demo, writing, small BERT
-  runs. **Cannot** run Qwen3-32B/8B generation or QLoRA; do GPU work on the server (RTX 5090) over SSH
-  (`ssh oms@192.168.10.253`, then `cd ~/clinicalm`).
+- Laptop set-up from a fresh clone (PowerShell):
+  `winget install Python.Python.3.12 Ollama.Ollama Microsoft.VCRedist.2015+.x64`, `py`/`python` -m venv
+  `.venv`, `pip install torch==2.11.* --index-url https://download.pytorch.org/whl/cu128`,
+  `pip install -r requirements.txt`, then `.venv\Scripts\python.exe scripts\setup_model.py`.
+- The laptop generates notes with Gemma 4 E4B (Ollama). It **cannot** run Qwen3-32B/8B generation through
+  transformers or QLoRA on a big model; those need the server (`ssh oms@192.168.10.253`, `cd ~/clinicalm`).
+  BERT-sized NER training should fit in 4 GB (not yet tried).
 - On Windows the venv python is `.venv\Scripts\python.exe`, not `.venv/bin/python`.
 - Always `git pull` before starting and `git push` after committing, so server and laptop stay in sync.
 
@@ -57,24 +64,31 @@ log). Last updated: 2026-12-12.
 | `clinicalm/notegen.py` | Parse tagged LLM output → spans; split listed problems; form-aware brand swap; abbreviations |
 | `clinicalm/rxcheck.py` | Rule-based prescription check (form, dose, frequency, daily max, short course of chronic drug, >1 antibiotic) |
 | `scripts/generate_notes.py` | Generator: seeds → local LLM → tagged note → record → rxcheck → `.jsonl` / `.rejects.jsonl` |
+| `clinicalm/llm.py` | The two model backends: Ollama (default, laptop) and transformers (original Qwen3, server) |
+| `scripts/setup_model.py` | Makes the laptop model `clinicalm-gemma4:e4b` in Ollama (vision/audio part removed, all layers on GPU) |
 | `scripts/validate.py` | Offset check + label statistics for a `.jsonl` |
 | `scripts/rescore.py` | Re-score pilots (accepted + rejects) with the current parser/checker |
+| `scripts/split.py` + `clinicalm/split.py` | Gold-pool / dev / train split of a silver corpus (near-duplicate-safe, by condition) → `data/generated/split_v1/` |
 | `docs/progress_report/make_report.py` | Builds the Project I progress report PDF (`ClinicaLM_Progress_Report.pdf`); all numbers computed from data/lexicons, so re-run after new data |
-| `docs/progress_report/deck/` | Source of the 14-slide presentation (Slides artifact https://claude.ai/artifact/DeZawLbsBCZHHxLDNYvVKC); speaker notes in each slide's `<aside>` |
+| `docs/progress_report/deck/` | Source of the 15-slide presentation (Slides artifact https://claude.ai/artifact/DeZawLbsBCZHHxLDNYvVKC); speaker notes in each slide's `<aside>` |
 | `docs/progress_report/make_talk_notes.py` | Builds `ClinicaLM_Talking_Points.pdf` (per-slide points, script, likely panel questions) from the deck |
 | `clinicalm/ruletag.py` | Lexicon/regex tagger for prescription lines in free text (drugs → generic, strength, dose, frequency, route, duration, abbreviations); used by the demo; also a simple baseline |
 | `demo/app.py` + `demo/index.html` | Local demo (stdlib http.server, no new packages): browse silver notes with highlighted entities, and a "try it" tab running ruletag + rxcheck on typed text. Run `.venv/bin/python demo/app.py` → http://localhost:8765 |
-| `tests/test_pipeline.py` | 24 pytest tests (`.venv/bin/python -m pytest -q`) |
+| `tests/` | 33 pytest tests: pipeline, split, model backends (`.venv/bin/python -m pytest -q`) |
 | `data/raw/` | Downloaded datasets (git-ignored), see `data/README.md` |
 | `data/generated/` | Pilot outputs (git-ignored) |
-| `models/` | Local LLMs (git-ignored): `Qwen3-8B`, `Qwen3-32B` (both downloaded) |
+| `models/` | Server only, git-ignored: `Qwen3-8B`, `Qwen3-32B`. Laptop models live in Ollama (`ollama list`) |
 
-Run a pilot:
+Run a pilot (laptop; default model Gemma 4 E4B in Ollama, about 10-20 s a note):
 ```
-.venv/bin/python scripts/generate_notes.py --n 48 --out data/generated/NAME.jsonl            # 8B
-.venv/bin/python scripts/generate_notes.py --n 48 --model models/Qwen3-32B --4bit --out ...  # 32B
-.venv/bin/python scripts/validate.py data/generated/NAME.jsonl
+.venv\Scripts\python.exe scripts\generate_notes.py --n 48 --out data\generated\NAME.jsonl
 ```
+On the server (original setup, the one the report describes; `--model` is now required there):
+```
+.venv/bin/python scripts/generate_notes.py --n 48 --model models/Qwen3-8B --out ...
+.venv/bin/python scripts/generate_notes.py --n 48 --model models/Qwen3-32B --4bit --out ...
+```
+Check a file with `scripts/validate.py`, compare models with `scripts/rescore.py`.
 
 ## Key decisions (and why)
 
@@ -91,7 +105,10 @@ Run a pilot:
 5. **Prescription checker rejects clinically wrong notes** (Tab. ceftriaxone, flunarizine 50 mg BD,
    metformin x 5d, two antibiotics). Known false positive: H. pylori therapy (clarithromycin +
    metronidazole/amoxicillin) is flagged as two antibiotics.
-6. **Generator model: Qwen3-32B in 4-bit** (92% vs 58% accepted for 8B; see results).
+6. **Generator model for silver_v1: Qwen3-32B in 4-bit** (92% vs 58% accepted for 8B; see results).
+   It stays available on the server.
+7. **Laptop model: Gemma 4 E4B** (`gemma4:e4b-it-qat`, Apache 2.0) through Ollama (2026-12-23; see
+   "Laptop model comparison").
 
 ## Results so far
 
@@ -105,7 +122,31 @@ Run a pilot:
 | v5 32B | 32B, new seed 7, k/c/o + extras prompt fixes | **41/48 (85%)** | k/c/o now used correctly for patient diseases; "k/c/o chronic illness" filler down to 2. Rejects are real errors (levetiracetam/phenytoin/metformin x 5d, ferrous ascorbate 300 mg, betahistine OD). Still slips through: "COPD on montelukast" |
 
 Scores use `scripts/rescore.py` (re-parses raw LLM output with the current checker), so both models are judged by the same rules.
+The table above shows scores at the time of each pilot. **With the current checker** (quote these in documents):
+8B v4 26/48 (54%), 32B v4 42/48 (88%), 32B v5 40/48 (83%).
 **Decision: Qwen3-32B (4-bit) is the generator.** 8B stays for quick tests only.
+
+**Laptop model comparison (2026-12-23, GTX 1650, n=48, seed 42, rescored with the current checker):**
+
+| Model | Accepted | Bad tags | Bad Rx | Speed |
+|---|---|---|---|---|
+| Qwen3-32B 4-bit (server, v4) | 42/48 (88%) | 1 | 5 | ~8 s/note |
+| **Gemma 4 E4B QAT (laptop)** | **38/48 (79%)** | 2 | 8 | 21 s/note at ~19 tok/s; ~37 tok/s with all layers on GPU |
+| Qwen3.5 4B (laptop) | 28/48 (58%) | 7 | 13 | ~43 tok/s |
+| Qwen3-8B (server, v4) | 26/48 (54%) | 5 | 17 | - |
+| Gemma 4 E2B QAT (laptop) | 26/48 (54%) | 11 | 11 | 5 s/note, ~70 tok/s |
+
+- Confirmation run with the final setup (all layers on GPU), seed 7: **E4B 40/48 (83%)**, the same as
+  Qwen3-32B on those seeds (v5, 40/48). Two samples of 48, so read it as "close to 32B", not equal.
+- Qwen3.5 9B was not scored: 7 tok/s on this GPU.
+- Ayyas settled on E4B (2026-12-23); Qwen3.5 4B/9B and Gemma 4 E2B were removed from the laptop. Only
+  `clinicalm-gemma4:e4b` and its base `gemma4:e4b-it-qat` remain (~6 GB, shared weights).
+- MedGemma 2 E4B (medical tuning of Gemma 4) was not tried: it has Google's Health AI terms, which
+  Ayyas would have to accept first.
+- Removing the unused vision/audio projector matters most for speed (Qwen3.5 4B 9.5 → 43 tok/s,
+  E4B ~19 → ~37 tok/s). `scripts/setup_model.py` does it.
+- Accepted does not mean clinically right: E4B passed "Tab. salbutamol 100 mcg" and Brufen + aspirin in a
+  possible ectopic pregnancy. The checker does not look at either.
 
 **silver_v1 (first full run, seed 2026, Qwen3-32B 4-bit, RTX 5090):** 2,000 generated, **1,714 accepted
 (85.7%)**; rejects: 33 bad tags, 253 bad Rx. Ran 2026-12-12 18:53:38 → 23:17:22 IST = **4 h 24 min**,
@@ -118,8 +159,8 @@ abbreviations; 37 seed conditions; `validate.py`: 0 invalid records. GPU steady 
 - Hugging Face account + accept Eka Care dataset terms; `hf auth login` (also speeds downloads).
 - SNOMED CT + CDCI registration via NRCeS / MLDS (needed to verify `brands.csv`, Project II).
 - Kaggle account (A–Z Medicine Dataset of India).
-- Run the `sudo apt install` line above. Confirm laptop GPU model.
-- Find a doctor to review ~200 gold notes later.
+- Run the `sudo apt install` line above (server).
+- Decide who hand-corrects the gold notes and how many of the 250 (no doctor is involved, Ayyas 2026-12-23).
 
 ## Next steps
 
@@ -128,16 +169,51 @@ closes end of January, Project II runs Feb–Mar, April is writing + buffer.
 
 | By | Must be done |
 |---|---|
-| **31 Dec 2026** | Checker false-positive fixes + rescore silver_v1; near-duplicate/diversity check; train/dev split; first NER baseline (BERT) training end-to-end; mid-term presentation. *Ayyas:* SNOMED CT/MLDS + CDCI registration, HF + Eka Care access, find the reviewing doctor. |
-| **31 Jan 2027** | Gold set ~200 notes, doctor-reviewed, with agreement; baselines BERT / Clinical BERT / scispaCy vs QLoRA Qwen; Eka Care external test; Project I write-up. **Project I done.** |
+| **31 Dec 2026** | Checker false-positive fixes + rescore silver_v1; near-duplicate/diversity check; train/dev split; first NER baseline (BERT) training end-to-end; mid-term presentation. *Ayyas:* SNOMED CT/MLDS + CDCI registration, HF + Eka Care access, decide who corrects the gold notes. |
+| **31 Jan 2027** | Hand-corrected gold set from `gold_pool.jsonl` (agreement if a second annotator is available); baselines BERT / Clinical BERT / scispaCy vs QLoRA Qwen; Eka Care external test; Project I write-up. **Project I done.** |
 | **28 Feb 2027** | SNOMED CT / ICD-10 / CDCI mapping; small SNOMED knowledge graph for combined concepts (e.g. HTN + HF → hypertensive heart disease). |
 | **31 Mar 2027** | ABDM FHIR R4 bundles (Condition, MedicationRequest, Observation); end-to-end evaluation; error analysis. |
 | **30 Apr 2027** | Thesis written, final demo, submission. Write chapters as each phase ends, not all in April. |
 
-Risks: SNOMED/CDCI licences take weeks (apply now); doctor availability for the gold set. Cut if late:
+Risks: SNOMED/CDCI licences take weeks (apply now); time to hand-correct the gold set; no clinical review,
+so medical correctness of the notes is unverified (state it as a limitation). Cut if late:
 zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handful of combinations.
 
 ## Log (newest first)
+
+- **2026-12-23** — Updated the report, slides and talking points with today's figures (laptop model comparison,
+  1,264 / 200 / 250 split). Doctor review wording replaced by "hand-corrected gold set" (no doctor is involved;
+  who corrects is not decided). Report has new §5.5 (split) and §5.6 (laptop) and a corrected §5.3 (H. pylori and
+  TB are not dose-rule faults). New slide 12 (laptop model), so limits/plan are now slides 13/14. No BERT scores
+  are reported yet. Uncommitted.
+
+- **2026-12-23** — Laptop is now the development server (Ayyas). Installed Python 3.12, Ollama, VC++
+  Redistributable, `.venv` with torch 2.11 cu128 and `requirements.txt`. Compared Gemma 4 E2B/E4B and
+  Qwen3.5 4B (Results), made **Gemma 4 E4B** the default. New `clinicalm/llm.py`, `scripts/setup_model.py`,
+  `tests/test_llm.py`; `generate_notes.py` now records the model in each record and rejects notes with
+  non-English script. Windows fixes: UTF-8 file reads/writes, report PDFs build (fonts, no `pgrep`),
+  demo launch config. 33 tests pass, demo runs on silver_v1, silver_v1 untouched. Test outputs:
+  `data/generated/laptop_*`. All uncommitted.
+
+- **2026-12-23** — Train/dev split done (`clinicalm/split.py`, `scripts/split.py`, `tests/test_split.py`, 6 tests
+  pass; uncommitted). `data/generated/split_v1/`: **gold_pool 250, dev 200, train 1,264** + `manifest.csv`, seed 2026,
+  stratified over 38 seed groups; near-duplicates (word 3-gram Jaccard ≥ 0.5) kept on one side. No exact copies, but
+  notes are alike (closest train note: median 0.31), so silver-dev scores will look optimistic. Sizes are
+  Ayyas's to confirm (`--gold`, `--dev`; `--force` to redo, only before gold review starts). After checker fixes,
+  split v1.1 with `--keep split_v1/manifest.csv` so gold/dev do not change. **Never train on `gold_pool.jsonl`.**
+
+- **2026-12-23** — Laptop: read the whole project and silver_v1 (read-only; no code or data changed). **Laptop has no
+  Python/.venv**, so tests and the checker were not run. Findings from `silver_v1.rejects.jsonl`:
+  - Look wrongly rejected: formoterol given the whole combination strength (13 notes), oral ORS / oral
+    lactulose (up to 22; "Tab. lactulose" is a real error), drotaverine BD (16), weekly folic acid (10).
+  - TB: rejected lines say e.g. "150 mg 1 tab OD" (no tablet count), an underdose as written, not a divided
+    dose. H. pylori: no checker reject; the 7 pylori rejects are broken tags. So report §5.3 and slide 12 need
+    correcting. Ferrous ascorbate rejects (31) are "300 mg OD", not BD: ask the doctor.
+  - `parse_frequency` reads "twice daily" as OD (no drug in silver_v1 affected). `rescore.py` only prints and
+    redraws brands, so a v1.1 should keep accepted v1 records as they are and only add recovered rejects.
+  - Label gaps: ~280 repeat mentions of tagged terms left untagged (236 notes). 752/4185 drug mentions have no
+    rule; some generics are misspelt ("cefexime" 23).
+  - From code, not run: `open()` without `encoding="utf-8"` will likely break demo/validate/rescore on Windows.
 
 - **2026-12-23** — Added `requirements.txt` (pinned versions from the server venv; torch installed separately
   per CUDA) so the laptop can rebuild the environment.
