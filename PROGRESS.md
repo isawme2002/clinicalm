@@ -199,8 +199,10 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 - **2026-12-23** — First BERT baseline trained on the laptop (Results): `clinicalm/ner.py`,
   `scripts/train_ner.py`, `tests/test_ner.py`, 39 tests pass. Today's work committed on branch
   `laptop-gemma4-bert-baseline` (Ayyas asked); Ayyas also said yes to pushing it and opening a PR into
-  `main`. The laptop had no saved GitHub login, so the first push needs Ayyas's browser sign-in. Set the
-  repo-local Git identity on the laptop (same as earlier commits). Next: gold set, Clinical BERT.
+  `main`. Pushed, and Ayyas opened https://github.com/isawme2002/clinicalm/pull/1 (not merged yet). The
+  laptop had no saved GitHub login; one sign-in got a 403, and `git -c credential.gitHubAuthModes=browser
+  push` fixed it. Set the repo-local Git identity on the laptop (same as earlier commits). Next: gold set,
+  Clinical BERT.
 
 - **2026-12-23** — Updated the report, slides and talking points with today's figures (laptop model comparison,
   1,264 / 200 / 250 split). Doctor review wording replaced by "hand-corrected gold set" (no doctor is involved;
