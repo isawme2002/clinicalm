@@ -12,12 +12,12 @@ domperidone,oral;syrup,mg,5,10,30,OD;BD;TDS;SOS,no,no,12,0
 ondansetron,oral;syrup;injection,mg,2,8,24,OD;BD;TDS;SOS;STAT,no,no,12,4
 metoclopramide,oral;injection,mg,5,10,30,TDS;SOS;STAT,no,no,18,0
 dicyclomine,oral;injection,mg,10,20,80,TDS;SOS,no,no,,
-drotaverine,oral;injection,mg,40,80,240,TDS;SOS;STAT,no,no,,
+drotaverine,oral;injection,mg,40,80,240,BD;TDS;SOS;STAT,no,no,,
 lactulose,syrup,ml,10,30,60,OD;BD;HS,no,no,,
 ceftriaxone,injection,mg,250,2000,4000,OD;BD;STAT,no,yes,,
 cefixime,oral;syrup,mg,100,400,400,OD;BD,no,yes,12,200
 cefuroxime,oral;injection,mg,125,500,1000,BD,no,yes,,
-cephalexin,oral,mg,250,500,2000,TDS;QID,no,yes,,
+cephalexin,oral,mg,250,500,2000,BD;TDS;QID,no,yes,,
 amoxicillin,oral;syrup,mg,125,1000,3000,BD;TDS,no,yes,12,500
 amoxicillin + clavulanic acid,oral;syrup;injection,mg,228,1200,3600,BD;TDS,no,yes,12,625
 azithromycin,oral;syrup;injection,mg,100,500,500,OD,no,yes,12,500
@@ -63,7 +63,7 @@ cetirizine,oral;syrup,mg,5,10,10,OD;HS,no,no,6,5
 fexofenadine,oral,mg,60,180,180,OD;BD,no,no,,
 flunarizine,oral,mg,5,10,10,OD;HS,no,no,,
 betahistine,oral,mg,8,24,48,BD;TDS,no,no,,
-cinnarizine,oral,mg,25,25,75,TDS;SOS,no,no,,
+cinnarizine,oral,mg,15,25,75,TDS;SOS,no,no,,
 levetiracetam,oral;injection,mg,250,1500,3000,BD,yes,no,,
 sodium valproate,oral,mg,200,1000,2500,BD;TDS,yes,no,,
 phenytoin,oral;injection,mg,100,300,400,OD;BD;TDS,yes,no,,
@@ -72,7 +72,7 @@ escitalopram,oral,mg,5,20,20,OD,yes,no,,
 clonazepam,oral,mg,0.25,2,4,OD;BD;HS;SOS,no,no,,
 alprazolam,oral,mg,0.25,1,3,HS;BD;SOS,no,no,,
 ferrous ascorbate,oral;syrup,mg,30,200,200,OD,no,no,,
-folic acid,oral,mg,0.4,5,5,OD,no,no,,
+folic acid,oral,mg,0.4,5,5,OD;weekly,no,no,,
 albendazole,oral;syrup,mg,200,400,400,OD;STAT,no,no,,
 cholecalciferol,oral,IU,1000,60000,60000,OD;weekly,no,no,,
 calcium carbonate,oral,mg,250,1250,2500,OD;BD,no,no,,

@@ -135,3 +135,55 @@ def test_ruletag_child_limits():
     rec = tag("8M c/o cough\nTab. Levocet 5 mg HS x 5d")
     errors, _ = check(for_checker(rec), load_rules())
     assert any("too high for a 8-year-old" in e for e in errors)
+
+
+@pytest.mark.parametrize("text,expect", [
+    ("twice daily", ("BD", 2)),
+    ("thrice daily", ("TDS", 3)),
+    ("3x daily", ("TDS", 3)),
+    ("four times a day", ("QID", 4)),
+    ("5 times a day", ("5 TIMES A DAY", 5)),
+    ("once daily", ("OD", 1)),
+    ("daily", ("OD", 1)),
+])
+def test_frequency_in_words(text, expect):
+    assert parse_frequency(text) == expect
+
+
+@pytest.mark.parametrize("tagged", [
+    # Each drug of a combination gets its own part of the strength, in either order.
+    '<DRUG generic="budesonide">budesonide</DRUG> + <DRUG generic="formoterol">formoterol</DRUG> '
+    '<STRENGTH>160/4.5 mcg</STRENGTH> <FREQUENCY>BD</FREQUENCY>',
+    '<DRUG generic="formoterol">formoterol</DRUG> + <DRUG generic="budesonide">budesonide</DRUG> '
+    '<STRENGTH>160/4.5 mcg</STRENGTH> <FREQUENCY>BD</FREQUENCY>',
+    'Oral <DRUG generic="ORS">ORS</DRUG> as needed',
+    '<DRUG generic="lactulose">lactulose</DRUG> <STRENGTH>15 ml</STRENGTH> <FREQUENCY>HS</FREQUENCY> '
+    '<ROUTE>PO</ROUTE>',
+    '<DRUG generic="drotaverine">drotaverine</DRUG> <STRENGTH>40 mg</STRENGTH> <FREQUENCY>BD</FREQUENCY>',
+    '<DRUG generic="folic acid">folic acid</DRUG> <STRENGTH>5 mg</STRENGTH> <FREQUENCY>once weekly</FREQUENCY>',
+    '<DRUG generic="cinnarizine">cinnarizine</DRUG> <STRENGTH>15 mg</STRENGTH> <FREQUENCY>SOS</FREQUENCY>',
+    # "Nasal" belongs to fluticasone, not to the tablet before it.
+    '<ROUTE>Tab.</ROUTE> <DRUG generic="montelukast">montelukast</DRUG> <STRENGTH>10 mg</STRENGTH> HS, '
+    '<ROUTE>Nasal</ROUTE> <DRUG generic="fluticasone">fluticasone</DRUG> <STRENGTH>50 mcg</STRENGTH>',
+])
+def test_rxcheck_accepts_good_prescriptions(tagged):
+    assert check(record(tagged, p=0), RULES)[0] == []
+
+
+@pytest.mark.parametrize("tagged,expect", [
+    ('<ROUTE>Tab.</ROUTE> <DRUG generic="lactulose">lactulose</DRUG> <STRENGTH>15 ml</STRENGTH>', "form"),
+    ('<ROUTE>Tab.</ROUTE> <DRUG generic="ORS">ORS</DRUG> x 3d', "form"),
+    ('<DRUG generic="paracetamol">paracetamol</DRUG> <STRENGTH>1 g</STRENGTH> '
+     '<FREQUENCY>5 times a day</FREQUENCY>', "/day above max"),
+    ('<DRUG generic="levofloxacin">levofloxacin</DRUG> <STRENGTH>500 mg</STRENGTH> '
+     '<FREQUENCY>twice daily</FREQUENCY>', "/day above max"),
+])
+def test_rxcheck_still_catches(tagged, expect):
+    errors, _ = check(record(tagged, p=0), RULES)
+    assert any(expect in e for e in errors), errors
+
+
+def test_ruletag_frequency_in_words():
+    from clinicalm.ruletag import tag
+    rec = tag("Tab. Dolo 650 twice daily x 3d")
+    assert [e["text"] for e in rec["entities"] if e["label"] == "FREQUENCY"] == ["twice daily"]

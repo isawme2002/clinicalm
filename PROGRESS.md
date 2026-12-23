@@ -68,6 +68,8 @@ log). Last updated: 2026-12-23.
 | `scripts/setup_model.py` | Makes the laptop model `clinicalm-gemma4:e4b` in Ollama (vision/audio part removed, all layers on GPU) |
 | `scripts/validate.py` | Offset check + label statistics for a `.jsonl` |
 | `scripts/rescore.py` | Re-score pilots (accepted + rejects) with the current parser/checker |
+| `scripts/recheck_corpus.py` | New corpus version with the current checker (silver_v1 → silver_v1.1); replays the generator so recovered notes keep their original id and brands |
+| `docs/checker_rules.md` | Checker changes with sources, and the limits still unclear |
 | `scripts/split.py` + `clinicalm/split.py` | Gold-pool / dev / train split of a silver corpus (near-duplicate-safe, by condition) → `data/generated/split_v1/` |
 | `docs/progress_report/make_report.py` | Builds the Project I progress report PDF (`ClinicaLM_Progress_Report.pdf`); all numbers computed from data/lexicons, so re-run after new data |
 | `docs/progress_report/deck/` | Source of the 15-slide presentation (Slides artifact https://claude.ai/artifact/DeZawLbsBCZHHxLDNYvVKC); speaker notes in each slide's `<aside>` |
@@ -75,7 +77,7 @@ log). Last updated: 2026-12-23.
 | `clinicalm/ruletag.py` | Lexicon/regex tagger for prescription lines in free text (drugs → generic, strength, dose, frequency, route, duration, abbreviations); used by the demo; also a simple baseline |
 | `demo/app.py` + `demo/index.html` | Local demo (stdlib http.server, no new packages): browse silver notes with highlighted entities, and a "try it" tab running ruletag + rxcheck on typed text. Run `.venv/bin/python demo/app.py` → http://localhost:8765 |
 | `clinicalm/ner.py` + `scripts/train_ner.py` | BERT baseline: BIO tags over the 10 entity types plus an assertion head for PROBLEM; exact-span scoring |
-| `tests/` | 39 pytest tests: pipeline, split, model backends, NER labels and scoring (`.venv/bin/python -m pytest -q`) |
+| `tests/` | 59 pytest tests: pipeline, split, model backends, NER labels and scoring (`.venv/bin/python -m pytest -q`) |
 | `data/raw/` | Downloaded datasets (git-ignored), see `data/README.md` |
 | `data/generated/` | Pilot outputs (git-ignored) |
 | `models/` | Git-ignored. Server: `Qwen3-8B`, `Qwen3-32B`. Laptop: `bert_ner_v1/` (BERT baseline); the generator lives in Ollama (`ollama list`) |
@@ -155,6 +157,16 @@ The table above shows scores at the time of each pilot. **With the current check
 PROBLEM assertions present 71 / absent 19 / possible 8 / history 2 / family 0.1%; 120 distinct
 abbreviations; 37 seed conditions; `validate.py`: 0 invalid records. GPU steady at ~71 °C, 450 W, no throttling.
 
+**silver_v1.1 (2026-12-23, current checker, `scripts/recheck_corpus.py`):** **1,789 accepted (89.5%)** =
+1,714 unchanged from v1 + 75 recovered rejects (`"recovered": true`), none newly rejected; rejects 211
+(33 bad tags, 178 bad Rx). `validate.py`: 0 invalid. silver_v1 and `split_v1` are untouched. A trial
+split with `--keep split_v1/manifest.csv` (not saved in `data/`) gave the same gold 250 and dev 200,
+train 1,339 (all 75 new notes), 0 excluded. So gold and dev hold none of the recovered notes. Sources
+for the rule changes and the open limits: `docs/checker_rules.md`.
+
+Pilot scores that changed with this checker: 32B v4 42 → **44/48 (92%)**, Gemma 4 E2B 26 → **27/48 (56%)**.
+The others are the same. The report and slides still quote the old figures.
+
 **BERT baseline (2026-12-23, laptop):** `google-bert/bert-base-cased`, `split_v1` train 1,264 / dev 200, 5
 epochs, batch 8, lr 3e-5, seed 2026, about 11 min, peak GPU 3.4 GiB. Run
 `.venv\Scripts\python.exe scripts\train_ner.py` → `models/bert_ner_v1/` (`model.pt`, `metrics.json`,
@@ -176,6 +188,7 @@ epochs, batch 8, lr 3e-5, seed 2026, about 11 min, peak GPU 3.4 GiB. Run
 - Kaggle account (A–Z Medicine Dataset of India).
 - Run the `sudo apt install` line above (server).
 - Decide who hand-corrects the gold notes and how many of the 250 (no doctor is involved, Ayyas 2026-12-23).
+- Decide whether to make `split_v1.1` from silver_v1.1 and retrain BERT on it.
 
 ## Next steps
 
@@ -196,10 +209,16 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
+- **2026-12-23** — Checker fixes and **silver_v1.1** (Results), committed on branch
+  `checker-fixes-silver-v1.1` (Ayyas said yes), not pushed. Fixed combination strengths, oral syrups/powders, route taken from the next drug, "twice
+  daily"; drotaverine BD, weekly folic acid, cinnarizine 15 mg and cephalexin BD now allowed, each with a
+  source (`docs/checker_rules.md`). Ferrous ascorbate and other unclear limits left as they were. 59 tests
+  pass. Note: the pilot table above shows the earlier checker's scores.
+
 - **2026-12-23** — First BERT baseline trained on the laptop (Results): `clinicalm/ner.py`,
   `scripts/train_ner.py`, `tests/test_ner.py`, 39 tests pass. Today's work committed on branch
   `laptop-gemma4-bert-baseline` (Ayyas asked); Ayyas also said yes to pushing it and opening a PR into
-  `main`. Pushed, and Ayyas opened https://github.com/isawme2002/clinicalm/pull/1 (not merged yet). The
+  `main`. Pushed, and Ayyas opened https://github.com/isawme2002/clinicalm/pull/1 (merged the same day). The
   laptop had no saved GitHub login; one sign-in got a 403, and `git -c credential.gitHubAuthModes=browser
   push` fixed it. Set the repo-local Git identity on the laptop (same as earlier commits). Next: gold set,
   Clinical BERT.

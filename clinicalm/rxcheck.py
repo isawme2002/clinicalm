@@ -23,6 +23,10 @@ FORMS = [  # (pattern on route/dose text, form)
 ]
 TIMES_PER_DAY = {"OD": 1, "BD": 2, "BID": 2, "TDS": 3, "TID": 3, "QID": 4, "HS": 1, "STAT": 1,
                  "WEEKLY": 1 / 7, "SOS": None, "PRN": None}
+COUNT_WORDS = {"once": 1, "one": 1, "twice": 2, "two": 2, "thrice": 3, "three": 3, "four": 4}
+# "twice daily", "3 times a day", "3x daily", "four times per day"
+TIMES_DAILY = re.compile(r"\b(once|twice|thrice|(?:one|two|three|four|\d)\s*(?:times|x))\s*"
+                         r"(?:a|per|every)?\s*(?:day|daily)\b")
 UNIT_SCALE = {"g": ("mg", 1000), "mg": ("mg", 1), "mcg": ("mcg", 1), "µg": ("mcg", 1),
               "ug": ("mcg", 1), "iu": ("IU", 1), "k": ("IU", 1000), "ml": ("ml", 1)}
 TO_MG = {"mcg": 0.001, "mg": 1}
@@ -46,18 +50,24 @@ def load_rules(path=ROOT / "lexicon" / "drug_rules.csv"):
     return rules
 
 
-def parse_strength(text):
-    """'500 mg' -> (500, 'mg'); '500 mg + 125 mg' -> (625, 'mg'); '60K' -> (60000, 'IU')."""
-    total, unit = 0.0, None
+def strength_parts(text):
+    """'160/4.5 mcg' -> [(160, 'mcg'), (4.5, 'mcg')]."""
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)  # "60,000 IU"
     # "160/4.5 mcg" is two components sharing one unit.
     text = re.sub(r"(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*(mg|mcg|µg|ug)\b", r"\1 \3 + \2 \3", text)
+    parts = []
     for num, u in re.findall(r"(\d+(?:\.\d+)?)\s*(mg|mcg|µg|ug|g|iu|k|ml)\b", text.lower()):
         base, scale = UNIT_SCALE[u]
-        if unit and base != unit:
-            return None
-        unit, total = base, total + float(num) * scale
-    return (total, unit) if unit else None
+        parts.append((float(num) * scale, base))
+    return parts
+
+
+def parse_strength(text):
+    """'500 mg' -> (500, 'mg'); '500 mg + 125 mg' -> (625, 'mg'); '60K' -> (60000, 'IU')."""
+    parts = strength_parts(text)
+    if not parts or len({u for _, u in parts}) > 1:
+        return None
+    return sum(v for v, _ in parts), parts[0][1]
 
 
 def convert(value, unit, target):
@@ -77,6 +87,11 @@ def parse_frequency(text):
     for key, n in TIMES_PER_DAY.items():
         if re.search(rf"\b{key}\b", t) or (key == "WEEKLY" and "WEEK" in t):
             return key, n
+    m = TIMES_DAILY.search(text.lower())
+    if m:
+        word = re.sub(r"\s*(?:times|x)$", "", m.group(1))
+        n = int(word) if word.isdigit() else COUNT_WORDS[word]
+        return {1: "OD", 2: "BD", 3: "TDS", 4: "QID"}.get(n, f"{n} TIMES A DAY"), n
     if re.search(r"ONCE\s*A?\s*DAY|DAILY", text.upper()):
         return "OD", 1
     return None, None
@@ -94,6 +109,16 @@ def parse_days(text):
     return None
 
 
+def combination(text, ents, i):
+    """How many drugs are joined up to ents[i]: 2 for the second drug of "budesonide + formoterol"."""
+    n, cur = 1, ents[i]
+    for f in reversed(ents[:i]):
+        if f["label"] != "DRUG" or not re.fullmatch(r"\s*(?:[+/&-]|and)\s*", text[f["end"]:cur["start"]]):
+            break
+        n, cur = n + 1, f
+    return n
+
+
 def orders(rec):
     """Group each DRUG with the prescription entities on its line."""
     text, ents = rec["text"], sorted(rec["entities"], key=lambda e: e["start"])
@@ -106,18 +131,27 @@ def orders(rec):
         line_end = len(text) if line_end == -1 else line_end
         # Only the text since the previous entity, so another drug's route is not borrowed.
         prev_end = max([line_start] + [f["end"] for f in ents[:i] if f["end"] <= e["start"]])
-        order = {"drug": e, "before": text[prev_end:e["start"]]}
+        order = {"drug": e, "before": text[prev_end:e["start"]], "combo": combination(text, ents, i)}
         stop = line_end
-        for f in ents[i + 1:]:
+        for j in range(i + 1, len(ents)):
+            f = ents[j]
             if f["start"] >= line_end or f["label"] == "DRUG":
                 stop = min(stop, f["start"])
                 break
+            # "... HS, Nasal fluticasone": a route touching the next drug is that drug's.
+            nxt = ents[j + 1] if j + 1 < len(ents) else None
+            if (f["label"] == "ROUTE" and nxt and nxt["label"] == "DRUG"
+                    and not text[f["end"]:nxt["start"]].strip(" ")):
+                continue
             order.setdefault(f["label"], f)
         order["after"] = text[e["end"]:stop]
-        # A route written just before the drug ("Tab. Dolo 650").
+        # A route written just before the drug ("Tab. Dolo 650") beats one found after it.
         prev = ents[i - 1] if i else None
         if prev and prev["label"] == "ROUTE" and prev["start"] >= line_start:
-            order.setdefault("ROUTE", prev)
+            if not text[prev["end"]:e["start"]].strip(" "):
+                order["ROUTE"] = prev
+            else:
+                order.setdefault("ROUTE", prev)
         out.append(order)
     return out
 
@@ -148,6 +182,9 @@ def check(rec, rules):
 
         route_text = " ".join(o[k]["text"] for k in ("ROUTE", "DOSE") if k in o) or o["before"]
         forms = {form for pat, form in FORMS if re.search(pat, route_text.lower())}
+        # "Oral ORS" or "lactulose PO" names the route; only "Tab." or "Cap." names a solid form.
+        if r["forms"] & {"syrup", "powder"} and not re.search(r"\b(tab|cap)\b", route_text.lower()):
+            forms.discard("oral")
         if forms and not forms & r["forms"]:
             errors.append(f"{name}: form {'/'.join(sorted(forms))} not available "
                           f"(allowed {'/'.join(sorted(r['forms']))})")
@@ -156,6 +193,14 @@ def check(rec, rules):
         # Weight-based doses ("10 mg/kg") are not checked.
         if "STRENGTH" in o and "/kg" not in o["STRENGTH"]["text"].lower():
             s = parse_strength(o["STRENGTH"]["text"])
+            # "budesonide + formoterol 160/4.5 mcg": each drug has its own part of the strength.
+            parts = strength_parts(o["STRENGTH"]["text"])
+            if o["combo"] > 1 and len(parts) == o["combo"]:
+                # Usually in the order the drugs are named, but "formoterol + budesonide 160/4.5"
+                # also occurs, so take the last part that is within this drug's range.
+                fits = [p for p in reversed(parts)
+                        if (v := convert(*p, r["unit"])) is not None and r["min"] <= v <= r["max"]]
+                s = fits[0] if fits else parts[-1]
             if s:
                 per_dose = convert(*s, r["unit"])
                 if per_dose is not None and child and r["child_max"]:
