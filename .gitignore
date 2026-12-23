@@ -7,3 +7,19 @@ __pycache__/
 .ipynb_checkpoints/
 admin/
 .pytest_cache/
+
+# secrets and local files (never publish)
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.git-credentials
+.claude/settings.local.json
+
+# build output and installed packages
+build/
+dist/
+*.egg-info/
+node_modules/

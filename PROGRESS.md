@@ -29,9 +29,10 @@ log). Last updated: 2026-12-12.
   Do not upgrade numpy to 2.x.
 - Not installed (needs sudo; Ayyas to run):
   `sudo apt install -y git-lfs build-essential cmake htop nvtop tmux libreoffice ttf-mscorefonts-installer`
-- Git repo in `~/clinicalm` on `main` (no remote). Repo-local identity: Ayyasamy D
-  <isawme2002@gmail.com> (his personal email; first two commits rewritten to it on 2026-12-12,
-  now ccf7800 and e2d8b39).
+- Git repo in `~/clinicalm` on `main`; remote `origin` = github.com/isawme2002/clinicalm (**public**,
+  Ayyas's choice, 2026-12-23). Repo-local identity: Ayyasamy D <isawme2002@gmail.com>. History was
+  rewritten on 2026-12-23 (before the first push) to drop a third-party note; never commit anything
+  about other people, signatures or credentials.
 
 ## Project layout
 
@@ -126,6 +127,10 @@ Risks: SNOMED/CDCI licences take weeks (apply now); doctor availability for the 
 zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handful of combinations.
 
 ## Log (newest first)
+
+- **2026-12-23** — Preparing to publish to public GitHub repo isawme2002/clinicalm: secret scan clean,
+  .gitignore extended (env/keys/credentials/build output), personal third-party note removed from
+  all history. Push waits on a GitHub key for this server.
 
 - **2026-12-14** — Roll No. PA2511AIH08, "Semester III" and programme name "M.S. in Artificial Intelligence & Cyber Security" added to the report title page and the cover slide.
 
