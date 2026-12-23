@@ -1,4 +1,4 @@
-# ClinicaLM annotation guidelines (v0.1)
+# ClinicaLM annotation guidelines (v1.0)
 
 These rules say what to mark in an Indian clinical note or prescription, and how. They apply both
 to the labels the generator produces automatically (silver labels) and to the subset that is
@@ -30,6 +30,31 @@ Notes:
   (agreed 2026-12-23): `ECG: LVH` -> `ECG` = `TEST`, `LVH` = `PROBLEM` (`present`); `CXR: no infiltrate`
   -> `infiltrate` = `PROBLEM` (`absent`). Values, `normal`, `positive`, `negative` and descriptive text
   stay `RESULT`. In a list of values, mark each test name `TEST` and each value `RESULT`.
+
+## Frozen rules 1-10 (2026-12-23)
+
+Ayyas froze these on 2026-12-23. They settle what the sections above leave silent or unclear, and they
+are what the AI review of the gold pool used (`docs/gold_review.md`). The numbers are cited elsewhere,
+so do not renumber them. Do not change a rule without a new dated version of this file.
+
+1. A named disease or abnormality inside a test result (`CXR: infiltrate`, `ECG: LVH`) is `PROBLEM` with
+   an assertion. Values, `normal` / `positive` / `negative` and descriptive text are `RESULT`. In a list
+   of values, each test name is `TEST` and each value `RESULT`.
+2. Negated findings are `PROBLEM` `absent`; the span leaves out "no".
+3. Normal examination shorthand (`GC fair`, `CVS S1S2+`, `RS NVBS/BLAE`, `P/A soft`, `CNS NFND`,
+   `PICCLE`, `afebrile`) is not labelled. Vital signs with values are `TEST` + `RESULT`.
+4. `DURATION` is for drugs only.
+5. A conditional mention (`r/v if bleeding`) is `possible`; if the patient already has it
+   (`if fever persists`) it is `present`. There is no "hypothetical" class.
+6. `h/o` of an ongoing condition is `present`, of a resolved one `history`. `k/c/o X` is `present` even
+   when it looks like a generator slip.
+7. Drug classes in advice or history (NSAIDs, antibiotics) are not labelled. A preparation written as a
+   prescribed item (antacid, cough syrup, ORS) is `DRUG`.
+8. IM / IV / SC are `ROUTE`; `1 tab` and `2 puffs` are `DOSE`; per-kg rates and vol% are `DOSE`; `SOS` and
+   `PRN` are `FREQUENCY`.
+9. Unspecific words ("symptoms", "chronic illness", "red flags") are not labelled.
+10. Surgery and therapeutic procedures are `PROCEDURE`; diagnostic endoscopy and angiography are `TEST`;
+    general advice (diet, physiotherapy) is not labelled.
 
 ## Attributes
 

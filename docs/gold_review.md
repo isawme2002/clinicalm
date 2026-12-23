@@ -31,8 +31,8 @@ changed, 70 labels changed, 48 removed, 42 assertions changed, 37 drug names or 
 
 ## Rules used where the guidelines are silent or unclear
 
-These are the reviewer's choices. Ayyas agreed to rule 1 on 2026-12-23 and it is now in
-`annotation_guidelines.md`; rules 2 to 10 are not yet confirmed.
+These began as the reviewer's choices. Ayyas froze all ten on 2026-12-23, and the frozen text is now in
+`annotation_guidelines.md`. Freezing them did not change any gold label.
 
 1. A named disease or abnormality inside a test result ("CXR: infiltrate", "ECG: LVH") is PROBLEM with an
    assertion. Values, "normal / positive / negative" and descriptive text are RESULT. In a list of values,
