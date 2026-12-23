@@ -126,7 +126,7 @@ Check a file with `scripts/validate.py`, compare models with `scripts/rescore.py
 
 Scores use `scripts/rescore.py` (re-parses raw LLM output with the current checker), so both models are judged by the same rules.
 The table above shows scores at the time of each pilot. **With the current checker** (quote these in documents):
-8B v4 26/48 (54%), 32B v4 42/48 (88%), 32B v5 40/48 (83%).
+8B v4 26/48 (54%), 32B v4 44/48 (92%), 32B v5 40/48 (83%).
 **Decision: Qwen3-32B (4-bit) is the generator.** 8B stays for quick tests only.
 
 **Laptop model comparison (2026-12-23, GTX 1650, n=48, seed 42, rescored with the current checker):**
@@ -165,7 +165,7 @@ train 1,339 (all 75 new notes), 0 excluded. So gold and dev hold none of the rec
 for the rule changes and the open limits: `docs/checker_rules.md`.
 
 Pilot scores that changed with this checker: 32B v4 42 → **44/48 (92%)**, Gemma 4 E2B 26 → **27/48 (56%)**.
-The others are the same. The report and slides still quote the old figures.
+The others are the same. The report and slides quote these current figures (updated 2026-12-23).
 
 **BERT baseline (2026-12-23, laptop):** `google-bert/bert-base-cased`, `split_v1` train 1,264 / dev 200, 5
 epochs, batch 8, lr 3e-5, seed 2026, about 11 min, peak GPU 3.4 GiB. Run
@@ -187,7 +187,9 @@ epochs, batch 8, lr 3e-5, seed 2026, about 11 min, peak GPU 3.4 GiB. Run
 - SNOMED CT + CDCI registration via NRCeS / MLDS (needed to verify `brands.csv`, Project II).
 - Kaggle account (A–Z Medicine Dataset of India).
 - Run the `sudo apt install` line above (server).
-- Decide who hand-corrects the gold notes and how many of the 250 (no doctor is involved, Ayyas 2026-12-23).
+- Gold notes: all 250 are AI-reviewed (2026-12-23, `docs/gold_review.md`). To decide: check the 50-note sample
+  (`data/generated/gold_check_sample_v1/check_sample.md`) so agreement can be reported; confirm the other review rules
+  (the test-finding rule is agreed).
 - Decide whether to make `split_v1.1` from silver_v1.1 and retrain BERT on it.
 
 ## Next steps
@@ -197,20 +199,40 @@ closes end of January, Project II runs Feb–Mar, April is writing + buffer.
 
 | By | Must be done |
 |---|---|
-| **31 Dec 2026** | Checker false-positive fixes + rescore silver_v1; near-duplicate/diversity check; train/dev split; first NER baseline (BERT) training end-to-end; mid-term presentation. *Ayyas:* SNOMED CT/MLDS + CDCI registration, HF + Eka Care access, decide who corrects the gold notes. |
-| **31 Jan 2027** | Hand-corrected gold set from `gold_pool.jsonl` (agreement if a second annotator is available); baselines BERT / Clinical BERT / scispaCy vs QLoRA Qwen; Eka Care external test; Project I write-up. **Project I done.** |
+| **31 Dec 2026** | Checker false-positive fixes + rescore silver_v1; near-duplicate/diversity check; train/dev split; first NER baseline (BERT) training end-to-end; mid-term presentation. *Ayyas:* SNOMED CT/MLDS + CDCI registration, HF + Eka Care access, gold notes AI-reviewed (done 2026-12-23). |
+| **31 Jan 2027** | Human check of a sample of the AI-reviewed gold set; baselines BERT / Clinical BERT / scispaCy vs QLoRA Qwen; scored on that set; Eka Care external test; Project I write-up. **Project I done.** |
 | **28 Feb 2027** | SNOMED CT / ICD-10 / CDCI mapping; small SNOMED knowledge graph for combined concepts (e.g. HTN + HF → hypertensive heart disease). |
 | **31 Mar 2027** | ABDM FHIR R4 bundles (Condition, MedicationRequest, Observation); end-to-end evaluation; error analysis. |
 | **30 Apr 2027** | Thesis written, final demo, submission. Write chapters as each phase ends, not all in April. |
 
-Risks: SNOMED/CDCI licences take weeks (apply now); time to hand-correct the gold set; no clinical review,
-so medical correctness of the notes is unverified (state it as a limitation). Cut if late:
+Risks: SNOMED/CDCI licences take weeks (apply now); the gold set is AI-reviewed and not yet checked by a person;
+no clinical review, and the AI review judged 50 of 250 gold notes to have a serious error or unsafe treatment (state both as
+limitations). Cut if late:
 zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handful of combinations.
 
 ## Log (newest first)
 
+- **2026-12-23** — Ayyas agreed to label named test findings as PROBLEM; written into annotation_guidelines.md. The
+  50-note check is still open.
+
+- **2026-12-23** — Report (now 12 pages), slides (artifact updated), talking points say **"AI-reviewed"** gold set
+  (Ayyas said go ahead). Added silver_v1.1 (1,789), current pilot scores (32B v4 92%, E2B 56%), report §5.7 (AI
+  review) and §5.8 (BERT run, no scores), and as a limitation that 50 of 250 gold notes have a serious error or unsafe
+  treatment in the AI's judgement. `make_report.py` now reads silver_v1.1 and `gold_ai_v1/`, so it needs both. No
+  agreement or BERT score is reported. All wording listed in `docs/gold_review.md` is changed.
+  Ayyas said yes ("ok da") to committing and pushing these with the gold review's summary and guideline changes. They
+  go on branch `ai-reviewed-gold-docs` (from `main`, since PR #2 is merged); Ayyas opens the PR. The review's script
+  stays in `data/generated/gold_ai_v1/` (not in git).
+
+- **2026-12-23** — **AI review of all 250 gold-pool notes** (Claude; no doctor or person has reviewed it, so say
+  "AI-reviewed"). Output `data/generated/gold_ai_v1/` (git-ignored; back it up): reviewed labels (5,795 → 6,735
+  entities), `corrections.jsonl`, `flags.csv` (50 notes with a high-severity clinical problem, 162 with any).
+  Rules used and limits: `docs/gold_review.md`. 50-note check sample with the original labels in
+  `data/generated/gold_check_sample_v1/` (Ayyas has not agreed to check it yet). split_v1 and silver files unchanged.
+  Report, slides, talking points and guidelines still say "hand-corrected"; not edited yet. Not committed.
+
 - **2026-12-23** — Checker fixes and **silver_v1.1** (Results), committed on branch
-  `checker-fixes-silver-v1.1` (Ayyas said yes), not pushed. Fixed combination strengths, oral syrups/powders, route taken from the next drug, "twice
+  `checker-fixes-silver-v1.1` (Ayyas said yes) and pushed; merged as PR #2 the same day. Fixed combination strengths, oral syrups/powders, route taken from the next drug, "twice
   daily"; drotaverine BD, weekly folic acid, cinnarizine 15 mg and cephalexin BD now allowed, each with a
   source (`docs/checker_rules.md`). Ferrous ascorbate and other unclear limits left as they were. 59 tests
   pass. Note: the pilot table above shows the earlier checker's scores.

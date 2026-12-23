@@ -1,0 +1,84 @@
+# AI review of the gold pool (gold_ai_v1)
+
+Reviewed on 2026-12-23. **The reviewer is an AI (Claude). No doctor or other person has reviewed these
+labels or flags.** Call this set "AI-reviewed", never "hand-corrected", "physician-reviewed" or
+"human-annotated". The notes themselves were written by another AI (Qwen3-32B), so the set is synthetic.
+
+## What was done
+
+All 250 notes of `data/generated/split_v1/gold_pool.jsonl` were read, and their entity labels and
+assertions corrected, starting from the generator's silver labels. The rule checker, the local language
+model and the trained BERT were not used. After the reading pass, plain text searches listed places
+where a rule had been applied in one note and missed in another; each was then decided by reading.
+`split_v1`, `silver_v1` and `silver_v1.1` are unchanged.
+
+| | Silver labels | AI-reviewed |
+|---|---|---|
+| Entities | 5,795 | 6,735 |
+
+242 of 250 notes changed: 988 entities added (358 RESULT, 305 PROBLEM, 277 TEST, 48 other), 139 spans
+changed, 57 labels changed, 48 removed, 42 assertions changed, 37 drug names or brand flags changed.
+
+## Files (in `data/generated/`, which is git-ignored, so back them up)
+
+| Path | What |
+|---|---|
+| `gold_ai_v1/gold_ai_reviewed.jsonl` | The 250 reviewed notes (`review: "AI-reviewed (Claude)"`) |
+| `gold_ai_v1/corrections.jsonl` | One line per correction: note, action, before, after, context |
+| `gold_ai_v1/flags.csv` | Clinical content that looks wrong or unsafe, with severity and reason |
+| `gold_ai_v1/review_edits/`, `apply_review.py` | The reviewer's edits and the script that applies them (rebuilds the same file) |
+| `gold_check_sample_v1/` | 50 random notes (seed 2026) with the **original** labels, for Ayyas's own check |
+
+## Rules used where the guidelines are silent or unclear
+
+These are the reviewer's choices. Ayyas agreed to rule 1 on 2026-12-23 and it is now in
+`annotation_guidelines.md`; rules 2 to 10 are not yet confirmed.
+
+1. A named disease or abnormality inside a test result ("CXR: infiltrate", "ECG: LVH") is PROBLEM with an
+   assertion. Values, "normal / positive / negative" and descriptive text are RESULT. In a list of values,
+   each test name is TEST and each value RESULT. **This differs most from the silver labels.**
+2. Negated findings are PROBLEM `absent`; the span leaves out "no".
+3. Normal examination shorthand (GC fair, CVS S1S2+, RS NVBS/BLAE, P/A soft, CNS NFND, PICCLE, afebrile)
+   is not labelled. Vital signs with values are TEST + RESULT.
+4. DURATION is for drugs only.
+5. A conditional mention ("r/v if bleeding") is `possible`; if the patient already has it ("if fever
+   persists") it is `present`. There is no "hypothetical" class.
+6. "h/o" of an ongoing condition is `present`, of a resolved one `history`. "k/c/o X" is `present` even when
+   it looks like a generator slip.
+7. Drug classes in advice or history (NSAIDs, antibiotics) are not labelled. A preparation written as a
+   prescribed item (antacid, cough syrup, ORS) is DRUG.
+8. IM / IV / SC are ROUTE; "1 tab" and "2 puffs" are DOSE; per-kg rates and vol% are DOSE; SOS and PRN are
+   FREQUENCY.
+9. Unspecific words ("symptoms", "chronic illness", "red flags") are not labelled.
+10. Surgery and therapeutic procedures are PROCEDURE; diagnostic endoscopy and angiography are TEST; general
+    advice (diet, physiotherapy) is not labelled.
+
+## Clinical flags
+
+197 flags on 162 notes. By the worst flag on each note: **50 high**, 64 medium, 48 low. They come from the
+reviewer's own medical knowledge and were not checked against a guideline one by one; verify any that the
+thesis quotes. Recurring high-severity patterns:
+
+- Dengue NS1 positive but called "viral fever" (notes 61, 62, 148, 155, 173, 201).
+- Cholecalciferol 60,000 IU daily or with no interval (37, 99, 117, 159, 229).
+- Heart failure managed at home, often with a beta-blocker started while congested (81, 92, 106, 230, 250).
+- Chest pain or tightness without ECG or troponin (30, 70, 122, 179, 224, 233, 249).
+- Females diagnosed with benign prostatic hyperplasia (118, 156).
+- Also: metoprolol in 2:1 AV block (24), telmisartan with ramipril (221), NSAIDs in kidney disease (133, 235),
+  a non-existent drug "treatolol" (241).
+
+Note numbers are the line numbers in `gold_pool.jsonl`.
+
+## Limits to state in the thesis
+
+- One AI reviewer, working from the silver labels (not blind to them), so it may have left silver errors in
+  place.
+- The notes and the review both come from large language models.
+- The BERT baseline was trained on silver labels, which follow different habits (rule 1, vital signs,
+  lab values). Part of any score drop on this set will be convention, not model error.
+- Ayyas's 50-note check also starts from the silver labels, which raises apparent agreement.
+
+## Wording
+
+The report, slides, talking points, annotation guidelines and `PROGRESS.md` were changed from
+"hand-corrected" to "AI-reviewed" on 2026-12-23, and the PDFs and slides were rebuilt.

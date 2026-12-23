@@ -42,6 +42,8 @@ LOG = GEN / "silver_v1.log"
 RUN_START = dt.datetime(2026, 12, 12, 18, 53, 38)
 RUN_TARGET = 2000
 SPLIT = GEN / "split_v1"
+SILVER11 = GEN / "silver_v1.1.jsonl"
+GOLD_AI = GEN / "gold_ai_v1"
 EXAMPLE_ID = "scn-2026-00021"
 
 STUDENT = "Ayyasamy D"
@@ -141,7 +143,7 @@ def hbar(items, path, xlabel, color=BLUE, width=6.2):
 
 
 def pilot_fig(path):
-    rows = [("v4 (seed 42)\nQwen3-8B", 54, ORANGE), ("v4 (seed 42)\nQwen3-32B 4-bit", 88, BLUE),
+    rows = [("v4 (seed 42)\nQwen3-8B", 54, ORANGE), ("v4 (seed 42)\nQwen3-32B 4-bit", 92, BLUE),
             ("v5 (seed 7)\nQwen3-32B 4-bit", 83, BLUE)]
     fig, ax = plt.subplots(figsize=(5.2, 2.6))
     xs = range(len(rows))
@@ -278,6 +280,16 @@ def build():
     acc_pct = 100 * s["n"] / max(n_done, 1)
     n_ent = sum(s["labels"].values())
     n_train, n_dev, n_gold = (len(jsonl(SPLIT / f"{k}.jsonl")) for k in ("train", "dev", "gold_pool"))
+    v11 = jsonl(SILVER11)
+    n_v11, n_recovered = len(v11), sum(1 for r in v11 if r.get("recovered"))
+    before, after = jsonl(SPLIT / "gold_pool.jsonl"), jsonl(GOLD_AI / "gold_ai_reviewed.jsonl")
+    ent_key = lambda r: sorted(json.dumps(e, sort_keys=True) for e in r["entities"])
+    n_changed = sum(ent_key(a) != ent_key(b) for a, b in zip(before, after))
+    n_ent_silver, n_ent_ai = (sum(len(r["entities"]) for r in x) for x in (before, after))
+    with open(GOLD_AI / "flags.csv", encoding="utf-8") as f:
+        flags = list(csv.DictReader(f))
+    n_flagged = len({r["note"] for r in flags})
+    n_high = len({r["note"] for r in flags if r["severity"] == "high"})
     run_state = ("complete" if not ri["running"] and n_done >= RUN_TARGET
                  else f"in progress ({n_done:,} of {RUN_TARGET:,} notes generated at the time of writing)")
 
@@ -330,14 +342,17 @@ def build():
       f"rejects clinically wrong notes. Supporting resources were built: an annotation guideline with ten "
       f"entity types and five assertion values, a lexicon of {len(abbrs)} Indian clinical abbreviations, "
       f"{len(brands)} Indian brands, {len(conds)} weighted OPD conditions and dose rules for {len(rules)} "
-      f"drugs. In pilots the 32B model produced 83–88% acceptable notes against 54% for an 8B model. "
+      f"drugs. In pilots the 32B model produced 83–92% acceptable notes against 54% for an 8B model. "
       + (f"The first large run of {n_done:,} notes yielded {s['n']:,} accepted notes ({acc_pct:.0f}%) with "
          f"{n_ent:,} entity mentions." if run_state == "complete" else
          f"The first large run ({run_state}) has yielded {s['n']:,} accepted notes with {n_ent:,} entity "
          f"mentions.") + f" It is split into {n_train:,} training notes, {n_dev} development notes and a "
-      f"held-out pool of {n_gold} notes for the gold set. A smaller model, Gemma 4 E4B, now runs the same "
-      f"pipeline on a laptop with a 4 GB GPU and passed 79–83% of notes in two samples of 48. Next steps are "
-      f"a hand-corrected gold set, NER baselines and QLoRA fine-tuning.")
+      f"held-out pool of {n_gold} notes for the gold set. After corrections to the checker, {n_v11:,} notes of "
+      f"the same run pass it. The labels of the held-out pool have been reviewed by an AI (Claude); no doctor or "
+      f"other person has checked them. In the AI's judgement, {n_high} of those {n_gold} notes contain a serious "
+      f"clinical error or unsafe treatment although they passed the checker. A smaller model, Gemma 4 E4B, now "
+      f"runs the same pipeline on a laptop with a 4 GB GPU and passed 79–83% of notes in two samples of 48. Next "
+      f"steps are to score NER baselines on the AI-reviewed set and to fine-tune a model with QLoRA.")
 
     # ---- 1 introduction
     story.append(Paragraph("1. Introduction", H1))
@@ -409,7 +424,7 @@ def build():
             "Gated on Hugging Face", "Real-world test set (access pending)"]],
           [3.4, 3.2, 5.6, 4.0], "Public datasets examined")
     p("<b>Conclusion.</b> No public dataset contains annotated Indian OPD shorthand, so the training "
-      "corpus has to be generated, with the real Eka Care prescriptions and a hand-corrected gold "
+      "corpus has to be generated, with the real Eka Care prescriptions and an AI-reviewed gold "
       "set kept for evaluation.")
 
     # ---- 4 method
@@ -418,7 +433,8 @@ def build():
     p("An annotation guideline (v0.1) defines ten entity types and an assertion attribute (Table 2). "
       "Every DRUG also carries its generic name (combinations joined as <i>a + b</i>) and whether it was "
       "written as a brand. Every abbreviation found in the lexicon is stored with its expansion, so "
-      "abbreviation expansion can be evaluated separately.")
+      "abbreviation expansion can be evaluated separately. A named disease or abnormality reported by a "
+      "test (<i>ECG: LVH</i>) is a PROBLEM with an assertion, and the value of a test is a RESULT.")
     table([["Label", "Covers", "Examples"],
            ["PROBLEM", "Diagnoses, symptoms, signs, known conditions", "fever, DM, pedal oedema"],
            ["DRUG", "Medicine by brand or generic name", "Dolo 650, Pan-D, metformin"],
@@ -487,14 +503,14 @@ def build():
             "(fixed by scenario seeds); clinically odd prescriptions"],
            ["v4", "Qwen3-8B, 48 notes, seed 42", "26 / 48 (54%)",
             "Zinc 150 mg, bisoprolol 50 mg BD, Tab. ceftriaxone, metformin x 5 days"],
-           ["v4", "Qwen3-32B 4-bit, same 48 seeds", "42 / 48 (88%)",
+           ["v4", "Qwen3-32B 4-bit, same 48 seeds", "44 / 48 (92%)",
             "Correct heart-failure and angina regimens, paediatric zinc 10 mg; ~8 s per note"],
            ["v5", "Qwen3-32B 4-bit, new seed 7", "40 / 48 (83%)",
             "k/c/o used correctly; remaining rejects are real errors (anticonvulsant x 5 days)"]],
-          [1.4, 4.0, 2.6, 8.2], "Pilot results (all re-scored with the final checker)")
+          [1.4, 4.0, 2.6, 8.2], "Pilot results (all re-scored with the current checker)")
     figure(FIG / "pilots.png", 10.5, "Accepted notes: 8B vs 32B on identical seeds and rules")
-    p("The 32B model was chosen as the generator: on identical seeds it produced 34 percentage points "
-      "more acceptable notes, and its accepted notes were clinically more plausible on manual reading.")
+    p("The 32B model was chosen as the generator: on identical seeds it produced 38 percentage points "
+      "more acceptable notes, and its accepted notes were clinically more plausible on reading them.")
 
     story.append(Paragraph("5.2 First silver corpus (silver_v1)", H2))
     p(f"A run of {RUN_TARGET:,} notes (seed 2026) " + ("ran on 12 December 2026 and took "
@@ -529,18 +545,20 @@ def build():
     rej_rows = [["Reason", "Notes"]] + [[k, v] for k, v in s["rejects"].most_common()]
     table(rej_rows, [12.2, 4.0], f"Reasons for rejection ({s['n_rejects']} notes)")
     p("Many rejections are genuine: an anticonvulsant or metformin prescribed for five days, an adult "
-      "dose for a child, two antibiotics. Reading the rejects also shows likely checker false positives to "
-      "fix before the next run: the combined strength of an inhaler read as the formoterol dose, ORS and "
-      "lactulose written only as <i>oral</i>, drotaverine BD, and weekly folic acid with methotrexate. "
-      "Ferrous ascorbate written as 300 mg still has to be checked (salt or elemental strength). The "
-      "rejected TB lines give one tablet's strength with no tablet count, which reads as an underdose, and "
-      "the rejected <i>H. pylori</i> notes have broken tags, so neither is a fault in the dose rules. The "
-      "rejects are kept, so they can be re-scored after the rules are corrected.")
+      "dose for a child, two antibiotics. Reading the rejects also showed false rejections: the combined "
+      "strength of an inhaler read as the formoterol dose, ORS and lactulose written only as <i>oral</i>, a "
+      "drug taking the next drug's route, and limits that were too narrow for drotaverine, folic acid, "
+      "cinnarizine and cephalexin. These were corrected, each change of a dose rule with a published "
+      f"source. Re-checking the same run recovers {n_recovered} rejected notes and rejects none of the earlier "
+      f"ones, giving silver_v1.1 with {n_v11:,} accepted notes ({100 * n_v11 / max(n_done, 1):.1f}%). "
+      "silver_v1, and the split made from it, are unchanged, and the figures in Section 5.2 and the table "
+      "above describe silver_v1. Some limits are still unclear and were left as they were, for example "
+      "ferrous ascorbate 300 mg (salt or elemental strength) and metronidazole twice a day.")
 
-    story.append(Paragraph("5.4 Example", H2))
     ex = next((r for r in recs if r["id"] == EXAMPLE_ID), recs[0] if recs else None)
     if ex:
         story.append(KeepTogether([
+            Paragraph("5.4 Example", H2),
             Paragraph(f"A short accepted note ({ex['id']}, seed: {ex['source'].split(':', 1)[1]}) and some "
                       f"of its labels:", BODY),
             Preformatted(ex["text"], CODE, maxLineLength=105), Spacer(1, 6)]))
@@ -556,7 +574,7 @@ def build():
     table([["Part", "Notes", "Use"],
            ["Train", f"{n_train:,}", "Model training"],
            ["Development", f"{n_dev}", "Model selection and tuning (silver labels)"],
-           ["Gold pool", f"{n_gold}", "Held out; to be corrected by hand for evaluation"]],
+           ["Gold pool", f"{n_gold}", "Held out for evaluation; labels AI-reviewed (Section 5.7)"]],
           [3.6, 2.2, 10.4], "Split of silver_v1")
     p("The split is stratified by seed condition, and near-duplicate notes (word 3-gram Jaccard of 0.5 or "
       "more) are kept in the same part. There are no exact copies, but the notes resemble each other, so "
@@ -566,26 +584,53 @@ def build():
     p("Smaller models were compared on a laptop (GTX 1650, 4 GB) using the seeds and checker of the "
       "earlier pilots.")
     table([["Model", "Seed 42 (n = 48)", "Seed 7 (n = 48)", "Bad tags / bad Rx (seed 42)"],
-           ["Qwen3-32B 4-bit (server, for reference)", "42 (88%)", "40 (83%)", "1 / 5"],
+           ["Qwen3-32B 4-bit (server, for reference)", "44 (92%)", "40 (83%)", "1 / 3"],
            ["Gemma 4 E4B (laptop)", "38 (79%)", "40 (83%)", "2 / 8"],
            ["Qwen3.5 4B (laptop)", "28 (58%)", "not run", "7 / 13"],
            ["Qwen3-8B (server)", "26 (54%)", "not run", "5 / 17"],
-           ["Gemma 4 E2B (laptop)", "26 (54%)", "not run", "11 / 11"]],
+           ["Gemma 4 E2B (laptop)", "27 (56%)", "not run", "11 / 10"]],
           [6.4, 3.0, 2.8, 4.0], "Accepted notes by model")
     p("Gemma 4 E4B was chosen for the laptop. It takes about 10–20 seconds a note, so 2,000 notes is roughly "
-      "one overnight run. The two samples are small, and the server run on seed 42 predates a small prompt "
-      "fix, so E4B should be read as close to the 32B model rather than equal to it. Passing the checker does "
+      "one overnight run. The 32B model was ahead on seed 42 and the two tied on seed 7; the samples are small "
+      "and the server run on seed 42 predates a small prompt fix, so E4B should not be read as equal to the "
+      "32B model. Passing the checker does "
       "not make a note medically correct: one accepted E4B note prescribed Brufen and aspirin in a possible "
       "ectopic pregnancy. silver_v1 was written by Qwen3-32B and is unchanged.")
+
+    story.append(Paragraph("5.7 AI review of the gold pool", H2))
+    p(f"All {n_gold} notes of the held-out pool were read, and their entity labels and assertions corrected "
+      f"against the annotation guideline, starting from the silver labels. <b>The reviewer is an AI (Claude). "
+      f"No doctor or other person has reviewed the labels or the flags described below.</b> {n_changed} notes "
+      f"changed, and the labels went from {n_ent_silver:,} to {n_ent_ai:,} entity mentions. Most additions "
+      f"are results, problems and tests inside investigation lines, which the silver labels often left "
+      f"unmarked.")
+    p(f"The review also listed clinical content that looks wrong. In the AI's judgement, {n_high} of the "
+      f"{n_gold} notes contain a serious clinical error or unsafe treatment although they passed the "
+      f"prescription checker ({n_flagged} notes have at least one flag of any severity). Examples are vitamin "
+      f"D3 60,000 IU written once a day instead of once a week, and benign prostatic hyperplasia diagnosed in "
+      f"a female patient. The flags were not checked one by one against clinical guidelines.")
+    p("A random sample of 50 notes, with the original labels, has been set aside for a check by a person. "
+      "That check has not been done, so no agreement figure is reported.")
+
+    story.append(Paragraph("5.8 First NER baseline", H2))
+    p(f"A BERT baseline has been trained end to end on the {n_train:,} training notes. Its development scores "
+      "are measured against silver labels and only show that training works, so they are not reported here.")
 
     # ---- 6 limitations
     story.append(Paragraph("6. Limitations and ethics", H1))
     bullets([
         "<b>Silver labels are unverified.</b> Tags come from the model; some spans or assertions will be "
-        "wrong. A hand-corrected gold set is required before any model result is reported.",
-        "<b>No clinical review.</b> No doctor takes part in this work. Hand correction can fix labels, but it "
-        "does not establish that a note or prescription is medically right, and passing the checker does not "
-        "either.",
+        "wrong, so no model result is reported against them.",
+        "<b>The gold set is AI-reviewed, not human-verified.</b> One AI reviewer started from the silver labels, "
+        "so it may have left errors in place, and both the notes and the review come from language models. "
+        "Models trained on silver labels will also differ from it where the labelling conventions differ, so "
+        "part of any drop in score will be convention rather than error.",
+        f"<b>Unsafe treatment in accepted notes.</b> In the AI review's judgement, {n_high} of the {n_gold} "
+        "held-out notes contain a serious clinical error or unsafe treatment although they passed the checker, "
+        "and the rest of the corpus is likely to be similar. The notes are training text for finding and "
+        "labelling information; they must not be used as examples of correct treatment.",
+        "<b>No clinical review.</b> No doctor takes part in this work. Neither the AI review nor the checker "
+        "establishes that a note or prescription is medically right.",
         "<b>Internal consistency.</b> Reading accepted notes shows slips the checker cannot see: a "
         "k/c/o disease contradicted by normal results, the route written after the drug (<i>Vertin 16 mg "
         "TDS Tab.</i>), or a chronic drug given only until the next review. A consistency check and a "
@@ -594,8 +639,9 @@ def build():
         "or typing. Evaluation on real de-identified prescriptions (Eka Care) is planned.",
         "<b>Brand list not yet verified</b> against the Common Drug Codes for India (registration with "
         "NRCeS pending).",
-        "<b>Checker coverage.</b> Rules cover about a hundred common generics and some valid regimens are "
-        "rejected (Section 5.3). The checker is a filter, not a clinical decision support tool.",
+        "<b>Checker coverage.</b> Rules cover about a hundred common generics, some valid regimens may still be "
+        "rejected (Section 5.3) and many errors are not looked for. The checker is a filter, not a clinical "
+        "decision support tool.",
         "<b>Ethics and privacy.</b> Only public or synthetic data are used; no real patient notes or "
         "prescription images. All processing is local, in line with the DPDP Act, 2023.",
     ])
@@ -605,11 +651,11 @@ def build():
     p("The thesis is to be completed by April 2027, so Project I closes at the end of January and "
       "Project II runs from February to March, leaving April for writing and buffer.")
     table([["Period", "Work"],
-           ["Dec 2026", "Done: near-duplicate check, train/dev/gold split, laptop set-up. Remaining: fix "
-            "checker false positives and re-score; first NER baseline; mid-term presentation"],
-           ["Jan 2027", "Hand-corrected gold set from the held-out pool (agreement measured if a second "
-            "annotator is available); NER baselines (BERT, Clinical BERT, scispaCy) vs QLoRA fine-tuned "
-            "open-weight model; Eka Care external test; target: Project I complete"],
+           ["Dec 2026", "Done: near-duplicate check, train/dev/gold split, laptop set-up, checker fixes and "
+            "silver_v1.1, first BERT training run, AI review of the gold pool. Remaining: mid-term presentation"],
+           ["Jan 2027", "Human check of a sample of the AI-reviewed gold set; NER baselines (BERT, Clinical "
+            "BERT, scispaCy) and a QLoRA fine-tuned open-weight model scored on the gold set; Eka Care "
+            "external test; target: Project I complete"],
            ["Feb 2027", "Project II: SNOMED CT / ICD-10 / CDCI normalisation; SNOMED CT knowledge graph "
             "for combined concepts"],
            ["Mar 2027", "FHIR (ABDM profiles) output; end-to-end evaluation; error analysis"],

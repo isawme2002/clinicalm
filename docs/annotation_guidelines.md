@@ -2,7 +2,7 @@
 
 These rules say what to mark in an Indian clinical note or prescription, and how. They apply both
 to the labels the generator produces automatically (silver labels) and to the subset that is
-checked by hand (gold labels for the benchmark).
+reviewed for the benchmark (gold labels).
 
 ## Entity types
 
@@ -26,6 +26,10 @@ Notes:
   only route information; the drug name itself is still a separate `DRUG` span.
 - Mark the shortest span that carries the meaning. `c/o fever x 3 days` -> `PROBLEM` = `fever`,
   `DURATION` is not marked for symptoms (only for drugs).
+- A named disease or abnormality reported by a test is `PROBLEM` with an assertion, not `RESULT`
+  (agreed 2026-12-23): `ECG: LVH` -> `ECG` = `TEST`, `LVH` = `PROBLEM` (`present`); `CXR: no infiltrate`
+  -> `infiltrate` = `PROBLEM` (`absent`). Values, `normal`, `positive`, `negative` and descriptive text
+  stay `RESULT`. In a list of values, mark each test name `TEST` and each value `RESULT`.
 
 ## Attributes
 
@@ -71,7 +75,8 @@ the entity's `text`. `scripts/validate.py` checks this.
 ## Silver vs gold
 
 - **Silver**: produced by `scripts/generate_notes.py`. Used for training only.
-- **Gold**: a random subset of silver notes, corrected by hand by two people where possible, with
-  agreement reported. Only gold is used for the test set.
+- **Gold**: a random subset of silver notes, reviewed by an AI (Claude) against these guidelines. Call it
+  "AI-reviewed": no doctor or other person has reviewed it. A person's check of a sample, with agreement
+  reported, is still open. Only gold is used for the test set.
 - **Real-world test**: Eka Care's 288 de-identified prescriptions, annotated by hand with these
   same guidelines. Never used for training.
