@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "clinicalm-demo",
-      "runtimeExecutable": "/home/oms/clinicalm/.venv/bin/python",
-      "runtimeArgs": ["/home/oms/clinicalm/demo/app.py", "--port", "8765"],
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["demo/app.py", "--port", "8765"],
       "port": 8765
     },
     {

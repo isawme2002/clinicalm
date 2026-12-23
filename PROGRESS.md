@@ -40,14 +40,14 @@ log). Last updated: 2026-12-23.
 ## Working from another machine (laptop)
 
 - GitHub (`isawme2002/clinicalm`) holds code, docs and this file only. **Not in git:** `models/` (77 GB),
-  `.venv/`, `data/` (silver_v1 etc.), `admin/`. Copy data with
-  `scp -r oms@192.168.10.253:/home/oms/clinicalm/data .` (office network only).
+  `.venv/`, `data/` (silver_v1 etc.), `admin/`. Copy data from the office server with `scp` (office network
+  only; its login details are kept out of this public file).
 - Laptop set-up from a fresh clone (PowerShell):
   `winget install Python.Python.3.12 Ollama.Ollama Microsoft.VCRedist.2015+.x64`, `py`/`python` -m venv
   `.venv`, `pip install torch==2.11.* --index-url https://download.pytorch.org/whl/cu128`,
   `pip install -r requirements.txt`, then `.venv\Scripts\python.exe scripts\setup_model.py`.
 - The laptop generates notes with Gemma 4 E4B (Ollama). It **cannot** run Qwen3-32B/8B generation through
-  transformers or QLoRA on a big model; those need the server (`ssh oms@192.168.10.253`, `cd ~/clinicalm`).
+  transformers or QLoRA on a big model; those need the office server (`cd ~/clinicalm` there).
   BERT-sized NER training fits in 4 GB (tried 2026-12-23; see "BERT baseline").
 - On Windows the venv python is `.venv\Scripts\python.exe`, not `.venv/bin/python`.
 - Always `git pull` before starting and `git push` after committing, so server and laptop stay in sync.
@@ -72,7 +72,7 @@ log). Last updated: 2026-12-23.
 | `docs/checker_rules.md` | Checker changes with sources, and the limits still unclear |
 | `scripts/split.py` + `clinicalm/split.py` | Gold-pool / dev / train split of a silver corpus (near-duplicate-safe, by condition) → `data/generated/split_v1/` |
 | `docs/progress_report/make_report.py` | Builds the Project I progress report PDF (`ClinicaLM_Progress_Report.pdf`); all numbers computed from data/lexicons, so re-run after new data |
-| `docs/progress_report/deck/` | Source of the 15-slide presentation (Slides artifact https://claude.ai/artifact/DeZawLbsBCZHHxLDNYvVKC); speaker notes in each slide's `<aside>` |
+| `docs/progress_report/deck/` | Source of the 16-slide presentation (Slides artifact https://claude.ai/artifact/DeZawLbsBCZHHxLDNYvVKC); speaker notes in each slide's `<aside>` |
 | `docs/progress_report/make_talk_notes.py` | Builds `ClinicaLM_Talking_Points.pdf` (per-slide points, script, likely panel questions) from the deck |
 | `clinicalm/ruletag.py` | Lexicon/regex tagger for prescription lines in free text (drugs → generic, strength, dose, frequency, route, duration, abbreviations); used by the demo; also a simple baseline |
 | `demo/app.py` + `demo/index.html` | Local demo (stdlib http.server, no new packages): browse silver notes with highlighted entities, and a "try it" tab running ruletag + rxcheck on typed text. Run `.venv/bin/python demo/app.py` → http://localhost:8765 |
@@ -244,13 +244,20 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
+- **2026-12-23** — PR #5 (rules 1-10, ablation) is merged. Ayyas said yes to putting the BERT results and their limits
+  into the report (now 13 pages: new §5.8 with the four setups and per-label gold F1), slides (artifact updated; new
+  slide 13, so limits and plan are 14 and 15) and talking points, and to removing the office server's login details
+  from tracked files (this file and `.claude/launch.json`, which now uses relative paths). Git history was not
+  rewritten. `make_report.py` now also needs `split_v1.1_rules/` and `models/bert_rules/gold_scores.json`. Branch
+  `report-bert-v2`; Ayyas opens and merges the pull request.
+
 - **2026-12-23** — Applied the gold rules to train/dev by script, made `split_v1.1`, ran the 12-run ablation and
   scored it (Results): picked setup `both`, gold F1 0.934 ± 0.001 against 0.851 ± 0.002. Rules 1-10 frozen in
   `annotation_guidelines.md` (now v1.0). Label script and its test committed on branch `train-gold-rules`
-  (`b6f94a6`). The two ablation scripts, the frozen rules and this file were committed after it (Ayyas said yes). Then pushed (Ayyas said push); Ayyas opens the pull request.
+  (`b6f94a6`). The two ablation scripts, the frozen rules and this file were committed after it (Ayyas said yes). Then pushed (Ayyas said push); merged as PR #5.
 
 - **2026-12-23** — PR #3 (AI-reviewed wording) is merged into `main`. The later count correction (6,739 gold labels)
-  is on branch `gold-count-fix` (Ayyas said yes); Ayyas opens its PR.
+  is on branch `gold-count-fix` (Ayyas said yes); merged as PR #4.
 
 - **2026-12-23** — BERT baseline, unchanged, scored on `gold_ai_v1` (250 synthetic notes, AI-reviewed by Claude, no human check), after the rule 10 correction (17 changes): exact-span micro F1 0.853 (P 0.903, R 0.809), macro 0.851, assertion accuracy on found PROBLEMs 0.960. Same notes against silver labels: F1 0.926; silver labels against gold: 0.884. 83% of misses (1,067 of 1,290) were not in silver either. Weak: RESULT 0.53, PROCEDURE 0.64, TEST 0.79, history 0.42 (only 18 cases, too few to quote). Script and outputs: `models/bert_ner_v1/score_gold.py`, `models/bert_ner_v1/gold_ai_v1/`, git-ignored.
 
