@@ -212,6 +212,11 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
+- **2026-12-23** — PR #3 (AI-reviewed wording) is merged into `main`. The later count correction (6,739 gold labels)
+  is on branch `gold-count-fix` (Ayyas said yes); Ayyas opens its PR.
+
+- **2026-12-23** — BERT baseline, unchanged, scored on `gold_ai_v1` (250 synthetic notes, AI-reviewed by Claude, no human check), after the rule 10 correction (17 changes): exact-span micro F1 0.853 (P 0.903, R 0.809), macro 0.851, assertion accuracy on found PROBLEMs 0.960. Same notes against silver labels: F1 0.926; silver labels against gold: 0.884. 83% of misses (1,067 of 1,290) were not in silver either. Weak: RESULT 0.53, PROCEDURE 0.64, TEST 0.79, history 0.42 (only 18 cases, too few to quote). Script and outputs: `models/bert_ner_v1/score_gold.py`, `models/bert_ner_v1/gold_ai_v1/`, git-ignored.
+
 - **2026-12-23** — Ayyas agreed to label named test findings as PROBLEM; written into annotation_guidelines.md. The
   50-note check is still open.
 
@@ -225,7 +230,7 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
   stays in `data/generated/gold_ai_v1/` (not in git).
 
 - **2026-12-23** — **AI review of all 250 gold-pool notes** (Claude; no doctor or person has reviewed it, so say
-  "AI-reviewed"). Output `data/generated/gold_ai_v1/` (git-ignored; back it up): reviewed labels (5,795 → 6,735
+  "AI-reviewed"). Output `data/generated/gold_ai_v1/` (git-ignored; back it up): reviewed labels (5,795 → 6,739
   entities), `corrections.jsonl`, `flags.csv` (50 notes with a high-severity clinical problem, 162 with any).
   Rules used and limits: `docs/gold_review.md`. 50-note check sample with the original labels in
   `data/generated/gold_check_sample_v1/` (Ayyas has not agreed to check it yet). split_v1 and silver files unchanged.
