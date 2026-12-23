@@ -20,14 +20,14 @@ DURATION = r"(?:x|for)\s*\d+\s*(?:/\s*(?:7|52|12)|d|days?|w|wks?|weeks?|m|months
 
 def _lexicon():
     names = {}  # lower-case name -> (display generic, is_brand, brand strength)
-    with open(ROOT / "lexicon" / "drug_rules.csv") as f:
+    with open(ROOT / "lexicon" / "drug_rules.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             g = norm_generic(r["generic"])
             if " + " not in g:
                 names[g] = (g, False, None)
     for syn, g in SYNONYMS.items():
         names.setdefault(syn, (norm_generic(g), False, None))
-    with open(ROOT / "lexicon" / "brands.csv") as f:
+    with open(ROOT / "lexicon" / "brands.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             names[r["brand"].lower()] = (norm_generic(r["generic"]), True, r["strength"] or None)
             # "Montair 10" is often written "Montair"; the bare name carries no strength.

@@ -23,7 +23,7 @@ PAGE = (Path(__file__).parent / "index.html").read_bytes()
 
 
 def load(path):
-    recs = [json.loads(line) for line in open(path) if line.strip()]
+    recs = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
     for r in recs:
         r["condition"] = r["source"].split(":", 1)[1] if r["source"].startswith("scenario:") else "case report"
     return recs

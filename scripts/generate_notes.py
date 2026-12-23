@@ -1,6 +1,10 @@
 """Generate Indian-style OPD notes with silver labels from Augmented Clinical Notes seed cases.
 
     .venv/bin/python scripts/generate_notes.py --n 24 --out data/generated/pilot.jsonl
+    .venv/bin/python scripts/generate_notes.py --n 24 --model models/Qwen3-32B --4bit --out ...
+
+The first form uses the small default model in Ollama (laptop); the second is the original
+transformers setup on the RTX 5090 (on Windows, use .venv\\Scripts\\python.exe).
 
 Each seed case's structured summary is given to a local LLM, which writes an Indian OPD note with
 inline entity tags (docs/annotation_guidelines.md). Tags are parsed into spans, generic drug names
@@ -10,15 +14,14 @@ import argparse
 import csv
 import json
 import random
+import re
 import sys
 import time
 from pathlib import Path
 
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from clinicalm.llm import DEFAULT_MODEL, ModelError, load_model  # noqa: E402
 from clinicalm.notegen import (TagError, load_abbreviations, load_brands, parse_tagged,  # noqa: E402
                                swap_brands, to_record, validate)
 from clinicalm.rxcheck import check, load_rules  # noqa: E402
@@ -28,6 +31,9 @@ CONDITIONS = ROOT / "lexicon/opd_conditions.csv"
 CHRONIC = {"type 2 diabetes mellitus", "hypertension", "dyslipidaemia", "hypothyroidism",
            "stable angina / chronic CAD", "chronic kidney disease", "osteoarthritis knee",
            "bronchial asthma exacerbation", "COPD"}
+
+# Small multilingual models sometimes slip into Chinese, Cyrillic or an Indian script mid-note.
+FOREIGN = re.compile("[\u0400-\u04ff\u0600-\u06ff\u0900-\u0dff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 
 PROMPT = """You are an experienced doctor in an Indian hospital OPD. Rewrite the case below as the \
 short note an Indian doctor would write in the OPD register or on a prescription.
@@ -100,7 +106,7 @@ def compact(summary):
 
 
 def load_conditions():
-    with open(CONDITIONS) as f:
+    with open(CONDITIONS, encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
         r["weight"] = float(r["weight"])
@@ -136,7 +142,7 @@ def scenario_seed(conds, rng):
 def case_seeds(conds, rng, n):
     """Case reports whose diagnosis is one of the common OPD conditions, shortest first."""
     pool = []
-    with open(SEEDS) as f:
+    with open(SEEDS, encoding="utf-8") as f:
         for line in f:
             r = json.loads(line)
             try:
@@ -168,7 +174,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=24)
     ap.add_argument("--out", default="data/generated/pilot.jsonl")
-    ap.add_argument("--model", default=str(ROOT / "models/Qwen3-8B"))
+    ap.add_argument("--model", default=DEFAULT_MODEL,
+                    help="Ollama model tag, or a local transformers model folder such as models/Qwen3-32B")
+    ap.add_argument("--backend", choices=["auto", "ollama", "hf"], default="auto")
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--4bit", dest="four_bit", action="store_true",
@@ -181,38 +189,33 @@ def main():
     brands, abbrs = load_brands(), load_abbreviations()
     seeds = pick_seeds(args.n, args.scenario_frac, rng)
 
-    tok = AutoTokenizer.from_pretrained(args.model, padding_side="left")
-    quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                               bnb_4bit_compute_dtype=torch.bfloat16) if args.four_bit else None
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16, device_map="cuda",
-                                                 quantization_config=quant)
+    try:
+        llm = load_model(args.model, args.four_bit, args.backend, args.seed)
+    except ModelError as e:
+        sys.exit(str(e))
     rules = load_rules()
 
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     ok = failed = rx_failed = 0
     t0 = time.time()
-    with open(out, "w") as fo, open(out.with_suffix(".rejects.jsonl"), "w") as fr:
+    with open(out, "w", encoding="utf-8") as fo, \
+            open(out.with_suffix(".rejects.jsonl"), "w", encoding="utf-8") as fr:
         for b in range(0, len(seeds), args.batch):
             batch = seeds[b:b + args.batch]
             # Scenarios already say whether it is a follow-up, so they skip the follow-up style.
             meta = [(rng.choice(STYLES[:3] if kind == "scenario" else STYLES), rng.choice([8, 12, 18]))
                     for kind, _, _ in batch]
-            prompts = [tok.apply_chat_template(
-                [{"role": "user", "content": PROMPT.format(style=st, length=ln, case=case)}],
-                tokenize=False, add_generation_prompt=True, enable_thinking=False)
-                for (_, _, case), (st, ln) in zip(batch, meta)]
-            enc = tok(prompts, return_tensors="pt", padding=True).to("cuda")
-            with torch.no_grad():
-                gen = model.generate(**enc, max_new_tokens=1200, do_sample=True, temperature=0.7,
-                                     top_p=0.9)
-            for j, ((kind, key, _), (st, _), g) in enumerate(
-                    zip(batch, meta, gen[:, enc["input_ids"].shape[1]:])):
+            prompts = [PROMPT.format(style=st, length=ln, case=case)
+                       for (_, _, case), (st, ln) in zip(batch, meta)]
+            for j, ((kind, key, _), (st, _), tagged) in enumerate(
+                    zip(batch, meta, llm.generate(prompts))):
                 n_done = b + j
                 rid, src = ((f"scn-{args.seed}-{n_done:05d}", f"scenario:{key}") if kind == "scenario"
                             else (f"acn-{key}-v1", f"augmented_clinical_notes:{key}"))
-                tagged = tok.decode(g, skip_special_tokens=True).strip()
                 try:
+                    if FOREIGN.search(tagged):
+                        raise TagError("non-English script in the note")
                     rec = to_record(swap_brands(parse_tagged(tagged), brands, rng), abbrs)
                     errs = validate(rec)
                     if errs:
@@ -228,16 +231,20 @@ def main():
                                          "tagged": tagged}) + "\n")
                     continue
                 ok += 1
-                rec = {"id": rid, "source": src, "style": st, **rec,
+                rec = {"id": rid, "source": src, "style": st, "model": llm.name, **rec,
                        "rx_unchecked": unchecked, "tagged": tagged}
                 fo.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            # Flush every batch so a crash in a long run loses at most one batch.
-            fo.flush()
+                fo.flush()  # a crash in a long run loses nothing already written
             fr.flush()
             done = b + len(batch)
             eta = (time.time() - t0) / done * (len(seeds) - done) / 60
             print(f"{done}/{len(seeds)} done, {ok} ok, {failed} bad tags, "
                   f"{rx_failed} bad prescriptions, ~{eta:.0f} min left", flush=True)
+    minutes = (time.time() - t0) / 60
+    speed = getattr(llm, "tokens", 0) / getattr(llm, "seconds", 1) if getattr(llm, "seconds", 0) else 0
+    print(f"{llm.name}: {ok}/{len(seeds)} accepted in {minutes:.1f} min "
+          f"({minutes * 60 / max(len(seeds), 1):.0f} s/note"
+          + (f", {speed:.1f} tokens/s)" if speed else ")"), flush=True)
 
 
 if __name__ == "__main__":

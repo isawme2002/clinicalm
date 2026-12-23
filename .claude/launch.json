@@ -6,6 +6,12 @@
       "runtimeExecutable": "/home/oms/clinicalm/.venv/bin/python",
       "runtimeArgs": ["/home/oms/clinicalm/demo/app.py", "--port", "8765"],
       "port": 8765
+    },
+    {
+      "name": "clinicalm-demo-windows",
+      "runtimeExecutable": ".venv\\Scripts\\python.exe",
+      "runtimeArgs": ["demo/app.py", "--port", "8765"],
+      "port": 8765
     }
   ]
 }

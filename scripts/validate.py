@@ -12,7 +12,7 @@ from clinicalm.notegen import validate  # noqa: E402
 
 labels, assertions, abbrs, bad, n = Counter(), Counter(), Counter(), 0, 0
 brand = generic = 0
-for line in open(sys.argv[1]):
+for line in open(sys.argv[1], encoding="utf-8"):
     rec = json.loads(line)
     n += 1
     errs = validate(rec)
