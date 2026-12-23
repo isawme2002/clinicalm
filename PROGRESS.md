@@ -48,7 +48,7 @@ log). Last updated: 2026-12-23.
   `pip install -r requirements.txt`, then `.venv\Scripts\python.exe scripts\setup_model.py`.
 - The laptop generates notes with Gemma 4 E4B (Ollama). It **cannot** run Qwen3-32B/8B generation through
   transformers or QLoRA on a big model; those need the server (`ssh oms@192.168.10.253`, `cd ~/clinicalm`).
-  BERT-sized NER training should fit in 4 GB (not yet tried).
+  BERT-sized NER training fits in 4 GB (tried 2026-12-23; see "BERT baseline").
 - On Windows the venv python is `.venv\Scripts\python.exe`, not `.venv/bin/python`.
 - Always `git pull` before starting and `git push` after committing, so server and laptop stay in sync.
 
@@ -74,10 +74,11 @@ log). Last updated: 2026-12-23.
 | `docs/progress_report/make_talk_notes.py` | Builds `ClinicaLM_Talking_Points.pdf` (per-slide points, script, likely panel questions) from the deck |
 | `clinicalm/ruletag.py` | Lexicon/regex tagger for prescription lines in free text (drugs → generic, strength, dose, frequency, route, duration, abbreviations); used by the demo; also a simple baseline |
 | `demo/app.py` + `demo/index.html` | Local demo (stdlib http.server, no new packages): browse silver notes with highlighted entities, and a "try it" tab running ruletag + rxcheck on typed text. Run `.venv/bin/python demo/app.py` → http://localhost:8765 |
-| `tests/` | 33 pytest tests: pipeline, split, model backends (`.venv/bin/python -m pytest -q`) |
+| `clinicalm/ner.py` + `scripts/train_ner.py` | BERT baseline: BIO tags over the 10 entity types plus an assertion head for PROBLEM; exact-span scoring |
+| `tests/` | 39 pytest tests: pipeline, split, model backends, NER labels and scoring (`.venv/bin/python -m pytest -q`) |
 | `data/raw/` | Downloaded datasets (git-ignored), see `data/README.md` |
 | `data/generated/` | Pilot outputs (git-ignored) |
-| `models/` | Server only, git-ignored: `Qwen3-8B`, `Qwen3-32B`. Laptop models live in Ollama (`ollama list`) |
+| `models/` | Git-ignored. Server: `Qwen3-8B`, `Qwen3-32B`. Laptop: `bert_ner_v1/` (BERT baseline); the generator lives in Ollama (`ollama list`) |
 
 Run a pilot (laptop; default model Gemma 4 E4B in Ollama, about 10-20 s a note):
 ```
@@ -154,6 +155,20 @@ The table above shows scores at the time of each pilot. **With the current check
 PROBLEM assertions present 71 / absent 19 / possible 8 / history 2 / family 0.1%; 120 distinct
 abbreviations; 37 seed conditions; `validate.py`: 0 invalid records. GPU steady at ~71 °C, 450 W, no throttling.
 
+**BERT baseline (2026-12-23, laptop):** `google-bert/bert-base-cased`, `split_v1` train 1,264 / dev 200, 5
+epochs, batch 8, lr 3e-5, seed 2026, about 11 min, peak GPU 3.4 GiB. Run
+`.venv\Scripts\python.exe scripts\train_ner.py` → `models/bert_ner_v1/` (`model.pt`, `metrics.json`,
+`dev_predictions.jsonl`, `train.log`).
+
+- **Silver dev scores only show that training works; do not quote them as model results.** Exact-span micro
+  F1 0.919, macro 0.887; assertion accuracy on found PROBLEMs 0.986.
+- Weak: PROCEDURE F1 0.54 (60 in dev), RESULT 0.77, `history` assertion 0.35 (26 in dev; 161 in train).
+  `family` has 9 train and 0 dev examples, so it cannot be scored.
+- Untagged repeats of tagged terms are masked from the training loss (silver_v1 unchanged); dev is scored
+  strictly against the silver labels.
+- On the GTX 1650, 16-bit (`--amp`) is about 5x **slower** than full precision, so it is off by default.
+- The script refuses to train on any gold-pool or dev note (checked against `split_v1/manifest.csv`).
+
 ## Pending — Ayyas (only he can do)
 
 - Hugging Face account + accept Eka Care dataset terms; `hf auth login` (also speeds downloads).
@@ -181,6 +196,12 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
+- **2026-12-23** — First BERT baseline trained on the laptop (Results): `clinicalm/ner.py`,
+  `scripts/train_ner.py`, `tests/test_ner.py`, 39 tests pass. Today's work committed on branch
+  `laptop-gemma4-bert-baseline` (Ayyas asked); Ayyas also said yes to pushing it and opening a PR into
+  `main`. The laptop had no saved GitHub login, so the first push needs Ayyas's browser sign-in. Set the
+  repo-local Git identity on the laptop (same as earlier commits). Next: gold set, Clinical BERT.
+
 - **2026-12-23** — Updated the report, slides and talking points with today's figures (laptop model comparison,
   1,264 / 200 / 250 split). Doctor review wording replaced by "hand-corrected gold set" (no doctor is involved;
   who corrects is not decided). Report has new §5.5 (split) and §5.6 (laptop) and a corrected §5.3 (H. pylori and
@@ -193,7 +214,7 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
   `tests/test_llm.py`; `generate_notes.py` now records the model in each record and rejects notes with
   non-English script. Windows fixes: UTF-8 file reads/writes, report PDFs build (fonts, no `pgrep`),
   demo launch config. 33 tests pass, demo runs on silver_v1, silver_v1 untouched. Test outputs:
-  `data/generated/laptop_*`. All uncommitted.
+  `data/generated/laptop_*`. Committed later the same day.
 
 - **2026-12-23** — Train/dev split done (`clinicalm/split.py`, `scripts/split.py`, `tests/test_split.py`, 6 tests
   pass; uncommitted). `data/generated/split_v1/`: **gold_pool 250, dev 200, train 1,264** + `manifest.csv`, seed 2026,
