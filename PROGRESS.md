@@ -77,7 +77,9 @@ log). Last updated: 2026-12-23.
 | `clinicalm/ruletag.py` | Lexicon/regex tagger for prescription lines in free text (drugs → generic, strength, dose, frequency, route, duration, abbreviations); used by the demo; also a simple baseline |
 | `demo/app.py` + `demo/index.html` | Local demo (stdlib http.server, no new packages): browse silver notes with highlighted entities, and a "try it" tab running ruletag + rxcheck on typed text. Run `.venv/bin/python demo/app.py` → http://localhost:8765 |
 | `clinicalm/ner.py` + `scripts/train_ner.py` | BERT baseline: BIO tags over the 10 entity types plus an assertion head for PROBLEM; exact-span scoring |
-| `tests/` | 59 pytest tests: pipeline, split, model backends, NER labels and scoring (`.venv/bin/python -m pytest -q`) |
+| `clinicalm/goldrules.py` + `scripts/apply_gold_rules.py` | Applies the frozen rules 1-10 to silver train/dev notes by pattern (never opens the gold pool) → `data/generated/split_v1.1_rules/`, with `changes.jsonl` |
+| `scripts/retrain_ablation.py`, `scripts/score_gold_ablation.py` | 4 arms x 3 seeds of the BERT baseline → `models/bert_rules/`; scores on gold and both dev sets, mean ± sample std |
+| `tests/` | 71 pytest tests: pipeline, split, model backends, NER labels and scoring, gold rules (`.venv/bin/python -m pytest -q`) |
 | `data/raw/` | Downloaded datasets (git-ignored), see `data/README.md` |
 | `data/generated/` | Pilot outputs (git-ignored) |
 | `models/` | Git-ignored. Server: `Qwen3-8B`, `Qwen3-32B`. Laptop: `bert_ner_v1/` (BERT baseline); the generator lives in Ollama (`ollama list`) |
@@ -181,6 +183,36 @@ epochs, batch 8, lr 3e-5, seed 2026, about 11 min, peak GPU 3.4 GiB. Run
 - On the GTX 1650, 16-bit (`--amp`) is about 5x **slower** than full precision, so it is off by default.
 - The script refuses to train on any gold-pool or dev note (checked against `split_v1/manifest.csv`).
 
+**Label-rules retraining (2026-12-23, laptop):** same model and settings as the baseline; 4 arms, seeds 2026-2028,
+mean ± sample standard deviation (n−1). Micro F1, exact span.
+
+| Arm (training notes, labels) | Dev F1, rules labels | Gold F1 | Dev F1, silver labels |
+|---|---|---|---|
+| silver (1,264, silver) = baseline setup | 0.861 ± 0.003 | 0.851 ± 0.002 | 0.923 ± 0.004 |
+| notes (1,339, silver) | 0.860 ± 0.004 | 0.850 ± 0.001 | 0.923 ± 0.004 |
+| rules (1,264, rules applied) | 0.946 ± 0.003 | 0.932 ± 0.003 | 0.858 ± 0.003 |
+| **both (1,339, rules applied)** | **0.947 ± 0.004** | **0.934 ± 0.001** | 0.860 ± 0.003 |
+
+- **Setup picked: `both`**, by mean dev F1 on `split_v1.1_rules/dev.jsonl` (200 notes, rules labels), the same file
+  for all arms (Ayyas: pick by dev, not gold). `both` and `rules` are **tied within the spread** (0.947 vs 0.946);
+  the 75 recovered notes add nothing measurable. The gain is from the labels.
+- **Gold was seen early:** the seed 2026 gold scores of all four arms were computed and reported before the dev
+  rule was set. State this in the thesis.
+- **Dev favours the rules arms:** its labels come from the same script as their training labels (on silver dev
+  labels the order reverses). Do not quote dev scores as model results.
+- **Most of the gain is labelling convention.** Training and gold now follow the same rules, which were written
+  during Claude's review of the gold notes and then frozen by Ayyas; the rule script was also written by Claude.
+  No doctor or person has checked any of it. Do not call 0.934 clinical accuracy.
+- Gold per label, baseline setup → picked: RESULT 0.53 → 0.87, TEST 0.78 → 0.93, PROBLEM 0.84 → 0.90,
+  PROCEDURE 0.63 → 0.70 (weakest; 100 gold cases), `absent` 0.74 → 0.94. `history` has 18 gold cases: do not quote.
+- **Label script:** 8,090 span removals and additions on train (1,339) + dev (200), all by script, no hand edits
+  (an edited span counts twice); re-running gives byte-identical files. Check: 40 train notes not used while
+  writing the rules, read by Claude, about 10 of 250 changes wrong (4%, mostly in long case-report notes); two
+  causes (negation carrying into the next exam system, "any") were fixed after that count. Missed mentions were
+  not counted (seen: `DLC normal`, `K 5.1`, fundal height, FHR).
+- Runs: `models/bert_rules/<arm>_s<seed>/` (`silver` seed 2026 is `models/bert_ner_v1`), scores in
+  `models/bert_rules/gold_scores.json`. About 11 min a run on mains, about 40 min on battery.
+
 ## Pending — Ayyas (only he can do)
 
 - Hugging Face account + accept Eka Care dataset terms; `hf auth login` (also speeds downloads).
@@ -188,9 +220,10 @@ epochs, batch 8, lr 3e-5, seed 2026, about 11 min, peak GPU 3.4 GiB. Run
 - Kaggle account (A–Z Medicine Dataset of India).
 - Run the `sudo apt install` line above (server).
 - Gold notes: all 250 are AI-reviewed (2026-12-23, `docs/gold_review.md`). To decide: check the 50-note sample
-  (`data/generated/gold_check_sample_v1/check_sample.md`) so agreement can be reported; confirm the other review rules
-  (the test-finding rule is agreed).
-- Decide whether to make `split_v1.1` from silver_v1.1 and retrain BERT on it.
+  (`data/generated/gold_check_sample_v1/check_sample.md`) so agreement can be reported. (Rules 1-10 are frozen.)
+- Back up to the server (Ayyas does this himself): `models/bert_ner_v1`, `models/bert_rules`,
+  `data/generated/{gold_ai_v1,split_v1.1,split_v1.1_rules}`; SHA-256 of every file in `models/backup_sha256.txt`.
+- `data.zip` in the repo root is not git-ignored (the repo is public): move it out or ignore it.
 
 ## Next steps
 
@@ -211,6 +244,11 @@ limitations). Cut if late:
 zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handful of combinations.
 
 ## Log (newest first)
+
+- **2026-12-23** — Applied the gold rules to train/dev by script, made `split_v1.1`, ran the 12-run ablation and
+  scored it (Results): picked setup `both`, gold F1 0.934 ± 0.001 against 0.851 ± 0.002. Rules 1-10 frozen in
+  `annotation_guidelines.md` (now v1.0). Label script and its test committed on branch `train-gold-rules`
+  (`b6f94a6`). The two ablation scripts, the frozen rules and this file were committed after it (Ayyas said yes). Not pushed.
 
 - **2026-12-23** — PR #3 (AI-reviewed wording) is merged into `main`. The later count correction (6,739 gold labels)
   is on branch `gold-count-fix` (Ayyas said yes); Ayyas opens its PR.
