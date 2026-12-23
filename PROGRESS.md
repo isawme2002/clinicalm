@@ -128,9 +128,10 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
-- **2026-12-23** — Preparing to publish to public GitHub repo isawme2002/clinicalm: secret scan clean,
-  .gitignore extended (env/keys/credentials/build output), personal third-party note removed from
-  all history. Push waits on a GitHub key for this server.
+- **2026-12-23** — Published to public GitHub repo isawme2002/clinicalm (`main`, default branch):
+  secret scan clean, .gitignore extended (env/keys/credentials/build output), third-party note removed
+  from all history. Server pushes with deploy key `~/.ssh/id_ed25519` ("ayyas-clinicalm", write access).
+  Laptop: install Git for Windows, add its own key, `git clone git@github.com:isawme2002/clinicalm.git`.
 
 - **2026-12-14** — Roll No. PA2511AIH08, "Semester III" and programme name "M.S. in Artificial Intelligence & Cyber Security" added to the report title page and the cover slide.
 
