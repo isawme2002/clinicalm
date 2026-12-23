@@ -223,7 +223,6 @@ mean ± sample standard deviation (n−1). Micro F1, exact span.
   (`data/generated/gold_check_sample_v1/check_sample.md`) so agreement can be reported. (Rules 1-10 are frozen.)
 - Back up to the server (Ayyas does this himself): `models/bert_ner_v1`, `models/bert_rules`,
   `data/generated/{gold_ai_v1,split_v1.1,split_v1.1_rules}`; SHA-256 of every file in `models/backup_sha256.txt`.
-- `data.zip` in the repo root is not git-ignored (the repo is public): move it out or ignore it.
 
 ## Next steps
 
@@ -248,7 +247,7 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 - **2026-12-23** — Applied the gold rules to train/dev by script, made `split_v1.1`, ran the 12-run ablation and
   scored it (Results): picked setup `both`, gold F1 0.934 ± 0.001 against 0.851 ± 0.002. Rules 1-10 frozen in
   `annotation_guidelines.md` (now v1.0). Label script and its test committed on branch `train-gold-rules`
-  (`b6f94a6`). The two ablation scripts, the frozen rules and this file were committed after it (Ayyas said yes). Not pushed.
+  (`b6f94a6`). The two ablation scripts, the frozen rules and this file were committed after it (Ayyas said yes). Then pushed (Ayyas said push); Ayyas opens the pull request.
 
 - **2026-12-23** — PR #3 (AI-reviewed wording) is merged into `main`. The later count correction (6,739 gold labels)
   is on branch `gold-count-fix` (Ayyas said yes); Ayyas opens its PR.
