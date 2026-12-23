@@ -14,10 +14,10 @@ where a rule had been applied in one note and missed in another; each was then d
 
 | | Silver labels | AI-reviewed |
 |---|---|---|
-| Entities | 5,795 | 6,735 |
+| Entities | 5,795 | 6,739 |
 
-242 of 250 notes changed: 988 entities added (358 RESULT, 305 PROBLEM, 277 TEST, 48 other), 139 spans
-changed, 57 labels changed, 48 removed, 42 assertions changed, 37 drug names or brand flags changed.
+242 of 250 notes changed: 992 entities added (358 RESULT, 305 PROBLEM, 277 TEST, 52 other), 139 spans
+changed, 70 labels changed, 48 removed, 42 assertions changed, 37 drug names or brand flags changed.
 
 ## Files (in `data/generated/`, which is git-ignored, so back them up)
 
