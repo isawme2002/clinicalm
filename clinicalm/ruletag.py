@@ -14,7 +14,8 @@ ROUTE = r"(?:Tab|Cap|Syp|Syr|Inj|Susp|Oint|Neb|Gel|Lot)\.?|(?:tablet|capsule|syr
         r"cream|drops?|inhaler|respules?|sachet|IV|IM|SC|PO)"
 STRENGTH = r"\d+(?:[.,]\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?\s*(?:mg|mcg|µg|g|IU|K|ml)\b(?:\s*\+\s*\d+(?:\.\d+)?\s*(?:mg|mcg|g))?"
 DOSE = r"(?:\d+(?:\.\d+)?|½)\s*(?:tabs?|caps?|puffs?|ml|drops?|sachets?)\b"
-FREQ = r"\d-\d-\d(?:-\d)?|\b(?:OD|BD|BID|TDS|TID|QID|HS|SOS|STAT|PRN|once\s+(?:a\s+)?(?:day|daily|weekly)|weekly|daily)\b"
+FREQ = r"\d-\d-\d(?:-\d)?|\b(?:once|twice|thrice|(?:one|two|three|four|\d)\s*(?:times|x))\s*" \
+       r"(?:a\s+|per\s+|every\s+)?(?:day|daily)\b|\b(?:OD|BD|BID|TDS|TID|QID|HS|SOS|STAT|PRN|once\s+(?:a\s+)?(?:day|daily|weekly)|weekly|daily)\b"
 DURATION = r"(?:x|for)\s*\d+\s*(?:/\s*(?:7|52|12)|d|days?|w|wks?|weeks?|m|months?)\b"
 
 
