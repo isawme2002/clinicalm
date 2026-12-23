@@ -1,0 +1,19 @@
+# ClinicaLM Python dependencies (Python 3.12).
+# Install torch first, matching your GPU's CUDA, e.g.:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+# Keep numpy < 2: scispaCy 0.6.2 needs it.
+numpy==1.26.4
+pandas==2.2.3
+transformers==5.21.0
+accelerate==1.15.0
+datasets==5.1.0
+peft==0.21.2
+bitsandbytes==0.50.2
+scikit-learn==1.9.1
+seqeval==1.2.2
+spacy==3.8.18
+thinc==8.3.14
+scispacy==0.6.2
+matplotlib==3.11.2
+reportlab==5.1.0
+pytest==9.2.0

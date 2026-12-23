@@ -139,6 +139,9 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
+- **2026-12-23** — Added `requirements.txt` (pinned versions from the server venv; torch installed separately
+  per CUDA) so the laptop can rebuild the environment.
+
 - **2026-12-23** — Zipped data for the laptop: `~/Downloads/clinicalm-data-2026-12-23.zip` (179 MB, 45 files,
   `data/raw` + `data/generated`; unzip at repo root). `models/` not copied: laptop will use smaller models.
 
