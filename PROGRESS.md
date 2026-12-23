@@ -34,6 +34,17 @@ log). Last updated: 2026-12-12.
   rewritten on 2026-12-23 (before the first push) to drop a third-party note; never commit anything
   about other people, signatures or credentials.
 
+## Working from another machine (laptop)
+
+- GitHub (`isawme2002/clinicalm`) holds code, docs and this file only. **Not in git:** `models/` (77 GB),
+  `.venv/`, `data/` (silver_v1 etc.), `admin/`. Copy data with
+  `scp -r oms@192.168.10.253:/home/oms/clinicalm/data .` (office network only).
+- Laptop = HP Victus, GTX 1650 4 GB, Windows 11: fine for code, report, slides, demo, writing, small BERT
+  runs. **Cannot** run Qwen3-32B/8B generation or QLoRA; do GPU work on the server (RTX 5090) over SSH
+  (`ssh oms@192.168.10.253`, then `cd ~/clinicalm`).
+- On Windows the venv python is `.venv\Scripts\python.exe`, not `.venv/bin/python`.
+- Always `git pull` before starting and `git push` after committing, so server and laptop stay in sync.
+
 ## Project layout
 
 | Path | What |
@@ -127,6 +138,8 @@ Risks: SNOMED/CDCI licences take weeks (apply now); doctor availability for the 
 zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handful of combinations.
 
 ## Log (newest first)
+
+- **2026-12-23** — Added "Working from another machine" section for the laptop Claude.
 
 - **2026-12-23** — Published to public GitHub repo isawme2002/clinicalm (`main`, default branch):
   secret scan clean, .gitignore extended (env/keys/credentials/build output), third-party note removed
