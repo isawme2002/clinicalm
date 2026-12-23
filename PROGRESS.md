@@ -139,6 +139,9 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
+- **2026-12-23** — Zipped data for the laptop: `~/Downloads/clinicalm-data-2026-12-23.zip` (179 MB, 45 files,
+  `data/raw` + `data/generated`; unzip at repo root). `models/` not copied: laptop will use smaller models.
+
 - **2026-12-23** — Added "Working from another machine" section for the laptop Claude.
 
 - **2026-12-23** — Published to public GitHub repo isawme2002/clinicalm (`main`, default branch):
