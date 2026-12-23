@@ -18,7 +18,7 @@ from clinicalm.rxcheck import check, load_rules  # noqa: E402
 
 brands, abbrs, rules = load_brands(), load_abbreviations(), load_rules()
 for path in map(Path, sys.argv[1:]):
-    rows = [json.loads(l) for p in (path, path.with_suffix(".rejects.jsonl")) for l in open(p)]
+    rows = [json.loads(l) for p in (path, path.with_suffix(".rejects.jsonl")) for l in open(p, encoding="utf-8")]
     status, reasons = Counter(), Counter()
     for r in rows:
         try:

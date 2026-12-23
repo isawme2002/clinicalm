@@ -1,4 +1,5 @@
-# ClinicaLM Python dependencies (Python 3.12).
+# ClinicaLM Python dependencies (Python 3.12). On the Windows laptop, see PROGRESS.md "Working from
+# another machine" (Ollama, Visual C++ Redistributable and scripts/setup_model.py are also needed).
 # Install torch first, matching your GPU's CUDA, e.g.:
 #   pip install torch --index-url https://download.pytorch.org/whl/cu128
 # Keep numpy < 2: scispaCy 0.6.2 needs it.

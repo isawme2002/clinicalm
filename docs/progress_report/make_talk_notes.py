@@ -20,10 +20,16 @@ from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Space
 HERE = Path(__file__).resolve().parent
 DECK = HERE / "deck" / "project"
 
-F = "/usr/share/fonts/truetype/liberation/"
-pdfmetrics.registerFont(TTFont("Sans", F + "LiberationSans-Regular.ttf"))
-pdfmetrics.registerFont(TTFont("Sans-B", F + "LiberationSans-Bold.ttf"))
-pdfmetrics.registerFont(TTFont("Sans-I", F + "LiberationSans-Italic.ttf"))
+
+
+def font(linux, windows):
+    path = Path("/usr/share/fonts/truetype/liberation") / linux
+    return str(path if path.exists() else Path("C:/Windows/Fonts") / windows)
+
+
+pdfmetrics.registerFont(TTFont("Sans", font("LiberationSans-Regular.ttf", "arial.ttf")))
+pdfmetrics.registerFont(TTFont("Sans-B", font("LiberationSans-Bold.ttf", "arialbd.ttf")))
+pdfmetrics.registerFont(TTFont("Sans-I", font("LiberationSans-Italic.ttf", "ariali.ttf")))
 pdfmetrics.registerFontFamily("Sans", normal="Sans", bold="Sans-B", italic="Sans-I", boldItalic="Sans-B")
 INK, BLUE = colors.HexColor("#14213D"), colors.HexColor("#1F6FC9")
 BODY = ParagraphStyle("b", fontName="Sans", fontSize=10.5, leading=14.5, textColor=INK, spaceAfter=4)
@@ -62,23 +68,34 @@ POINTS = {
                         "455 notes/hour: 10,000 notes is one day of compute."]),
     "example": ("1:00", ["Colours: blue present, grey absent, dotted possible, orange drug.",
                          "Point out brand → generic.", "Show the honest error: “No lymphadenopathy” tagged present."]),
-    "limits": ("0:45", ["Four limits, briefly.", "Main message: results only on a doctor-reviewed gold set."]),
-    "next": ("0:45", ["Dec: checker fixes, split, first baseline. Jan: gold set + models; target to complete Project I.", "Feb: codes + knowledge graph. Mar: FHIR + evaluation. Apr: thesis, submit by end of April."]),
+    "laptop": ("0:45", ["Gemma 4 E4B on a 4 GB laptop: 79% and 83% against 88% and 83% for Qwen3-32B.",
+                        "Small samples: say “close to”, not “equal”.",
+                        "A pass is not proof of medical correctness.", "silver_v1 is still the Qwen3-32B corpus."]),
+    "limits": ("0:45", ["Four limits, briefly.", "Main message: results only on a hand-corrected gold set.",
+                        "No doctor is involved; say so plainly."]),
+    "next": ("0:45", ["Dec: split done; checker fixes and first baseline to do. Jan: gold set + models; target to complete Project I.","Feb: codes + knowledge graph. Mar: FHIR + evaluation. Apr: thesis, submit by end of April."]),
     "thanks": ("0:30", ["One-sentence summary.", "Offer the short demo if time permits.", "Thank the panel."]),
 }
 
 QUESTIONS = [
     ("Why synthetic data? Isn’t that a weakness?",
      "No public annotated Indian corpus exists and real notes cannot be shared under the DPDP Act. Synthetic "
-     "data is used only for training; evaluation will be on a doctor-reviewed gold set and on real "
+     "data is used only for training; evaluation will be on a hand-corrected gold set and on real "
      "de-identified Eka Care prescriptions."),
     ("How do you know the silver labels are correct?",
      "Spans are exact by construction (from tags), and the generic for each brand is exact (deterministic "
-     "swap). Entity boundaries and assertions can still be wrong, as the example slide shows, so a 200-note "
-     "gold set reviewed by a doctor will measure silver label quality."),
+     "swap). Entity boundaries and assertions can still be wrong, as the example slide shows, so a gold set "
+     "corrected by hand from the held-out notes will measure silver label quality."),
+    ("Did a doctor check the data?",
+     "No. No doctor is involved. The checker filters obvious prescription errors and the gold labels will be "
+     "corrected by hand, but clinical correctness is not verified, and I state that as a limitation."),
+    ("Why Gemma 4 E4B on the laptop?",
+     "It was the best of the small models tried on the 4 GB GPU: 79% on the first 48 seeds and 83% on a second "
+     "48, close to Qwen3-32B. The first corpus is still the one written by Qwen3-32B."),
     ("Won’t a model trained on LLM text just learn the LLM’s style?",
      "That risk is why the real Eka Care set is the external test, and why notes vary by 38 conditions, four "
-     "writing styles and case-report seeds. Diversity and near-duplicate analysis is the next step."),
+     "writing styles and case-report seeds. Near-duplicates are kept on one side of the split, but the notes "
+     "are still alike, so development scores will look optimistic."),
     ("Why Qwen3-32B and not GPT-4 or another API?",
      "Patient-data rules favour local processing, and the thesis goal is a hospital-deployable system. "
      "Qwen3-32B in 4-bit runs on one 32 GB GPU and was 34 points better than 8B in the pilots."),
@@ -96,17 +113,17 @@ QUESTIONS = [
 
 
 def slide_info(sid):
-    s = (DECK / "slides" / f"{sid}.html").read_text()
+    s = (DECK / "slides" / f"{sid}.html").read_text(encoding="utf-8")
     title = re.search(r"<h[12][^>]*>(.*?)</h[12]>", s, re.S).group(1)
     aside = re.search(r"<aside>(.*?)</aside>", s, re.S).group(1).strip()
     return html.unescape(re.sub("<[^>]+>", "", title)), aside
 
 
 def main():
-    order = json.loads((DECK / "deck.json").read_text())["order"]
+    order = json.loads((DECK / "deck.json").read_text(encoding="utf-8"))["order"]
     story = [Paragraph("ClinicaLM — progress presentation: talking points", H1),
              Paragraph("One section per slide: rough time, the points to hit, and a script you can say in your "
-                       "own words. Total about 11–12 minutes; trim slides 5, 7 and 12 if the panel gives 8.", META),
+                       "own words. Total about 12–13 minutes; trim slides 5, 7 and 12 if the panel gives 8.", META),
              Spacer(1, 8)]
     for i, sid in enumerate(order, 1):
         title, say = slide_info(sid)

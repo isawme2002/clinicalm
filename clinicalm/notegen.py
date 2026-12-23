@@ -53,14 +53,14 @@ def norm_generic(g):
 def load_brands(path=ROOT / "lexicon" / "brands.csv"):
     """generic -> list of brand rows."""
     by_generic = {}
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         for row in csv.DictReader(f):
             by_generic.setdefault(norm_generic(row["generic"]), []).append(row)
     return by_generic
 
 
 def load_abbreviations(path=ROOT / "lexicon" / "abbreviations.csv"):
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         # Skip context-only entries ("RA (dx)") and single letters (T, M, F), which match too much.
         rows = [r for r in csv.DictReader(f) if " (" not in r["abbr"] and len(r["abbr"]) > 1]
     # Longest first so "k/c/o" wins over "c/o".

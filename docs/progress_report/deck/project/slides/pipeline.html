@@ -14,7 +14,7 @@
 </div>
 <p class="note" style="font-size:24px">&lt;PROBLEM assertion="absent"&gt;cough&lt;/PROBLEM&gt; … Tab. &lt;DRUG generic="paracetamol"&gt;paracetamol&lt;/DRUG&gt; &lt;STRENGTH&gt;650 mg&lt;/STRENGTH&gt;
 → text: “no h/o cough … Tab. Dolo 650 TDS”  +  spans with generic = paracetamol, brand = true</p>
-<p class="small">Everything runs on one RTX 5090 in the office lab: no clinical text leaves the machine.</p>
+<p class="small">silver_v1 was made on one RTX 5090; the same pipeline now also runs on a 4 GB laptop GPU. No clinical text leaves the machine.</p>
 <div class="pageno"><span>ClinicaLM · Project I progress</span><span>6</span></div>
 <aside>Here is the pipeline. One: a seed — ninety percent are invented OPD scenarios drawn from 38 common Indian conditions with realistic ages and comorbidities, ten percent are case reports. Two: Qwen3-32B, quantised to 4-bit, writes the note with inline tags around each entity. Three: I strip the tags and compute character offsets from them, so the spans are always exact. Four: generic drug names are swapped for Indian brands after generation, deterministically, so I always know the correct generic. The swap is form-aware: an inhaler brand never goes after “Tab.”. Five: a rule-based prescription checker rejects clinically wrong notes. All of this runs on one local GPU.</aside>
 </section>

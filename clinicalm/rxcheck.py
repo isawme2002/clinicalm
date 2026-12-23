@@ -31,7 +31,7 @@ TO_MG = {"mcg": 0.001, "mg": 1}
 def load_rules(path=ROOT / "lexicon" / "drug_rules.csv"):
     from clinicalm.notegen import norm_generic  # notegen imports this module
     rules = {}
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         for r in csv.DictReader(f):
             forms = {"topical" if x in ("cream", "gel") else x for x in r["forms"].split(";")}
             rules[norm_generic(r["generic"])] = {
