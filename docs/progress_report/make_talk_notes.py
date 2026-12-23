@@ -62,46 +62,55 @@ POINTS = {
                         "Brands still to be verified against CDCI."]),
     "checker": ("0:45", ["LLMs write plausible but wrong prescriptions.", "Read two examples from the table.",
                          "Rejects are kept and re-scored when rules change."]),
-    "pilots": ("1:00", ["Same seeds, same rules: 54% vs 88%.", "Give one 8B error (Tab. ceftriaxone).",
+    "pilots": ("1:00", ["Same seeds, same rules: 54% vs 92%.", "Give one 8B error (Tab. ceftriaxone).",
                         "Decision: Qwen3-32B 4-bit."]),
     "corpus": ("1:00", ["Read the four big numbers.", "19% negated problems: good for learning negation.",
-                        "455 notes/hour: 10,000 notes is one day of compute."]),
+                        "455 notes/hour: 10,000 notes is one day of compute.",
+                        "With the checker fixes, 1,789 pass (silver_v1.1)."]),
     "example": ("1:00", ["Colours: blue present, grey absent, dotted possible, orange drug.",
                          "Point out brand → generic.", "Show the honest error: “No lymphadenopathy” tagged present."]),
-    "laptop": ("0:45", ["Gemma 4 E4B on a 4 GB laptop: 79% and 83% against 88% and 83% for Qwen3-32B.",
-                        "Small samples: say “close to”, not “equal”.",
+    "laptop": ("0:45", ["Gemma 4 E4B on a 4 GB laptop: 79% and 83% against 92% and 83% for Qwen3-32B.",
+                        "Small samples: 32B ahead once, tied once. Do not say “equal”.",
                         "A pass is not proof of medical correctness.", "silver_v1 is still the Qwen3-32B corpus."]),
-    "limits": ("0:45", ["Four limits, briefly.", "Main message: results only on a hand-corrected gold set.",
+    "limits": ("1:00", ["Four limits, briefly.", "Say “AI-reviewed”; no person has checked the labels.",
+                        "50 of 250 notes: serious error or unsafe treatment, in the AI’s judgement.",
                         "No doctor is involved; say so plainly."]),
-    "next": ("0:45", ["Dec: split done; checker fixes and first baseline to do. Jan: gold set + models; target to complete Project I.","Feb: codes + knowledge graph. Mar: FHIR + evaluation. Apr: thesis, submit by end of April."]),
+    "next": ("0:45", ["Dec: split, checker fixes, BERT run and AI review done. Jan: sample check + model scores; target to complete Project I.","Feb: codes + knowledge graph. Mar: FHIR + evaluation. Apr: thesis, submit by end of April."]),
     "thanks": ("0:30", ["One-sentence summary.", "Offer the short demo if time permits.", "Thank the panel."]),
 }
 
 QUESTIONS = [
     ("Why synthetic data? Isn’t that a weakness?",
      "No public annotated Indian corpus exists and real notes cannot be shared under the DPDP Act. Synthetic "
-     "data is used only for training; evaluation will be on a hand-corrected gold set and on real "
-     "de-identified Eka Care prescriptions."),
+     "data is used for training; evaluation will be on a held-out AI-reviewed set and on real de-identified "
+     "Eka Care prescriptions, which is the test that matters."),
     ("How do you know the silver labels are correct?",
      "Spans are exact by construction (from tags), and the generic for each brand is exact (deterministic "
-     "swap). Entity boundaries and assertions can still be wrong, as the example slide shows, so a gold set "
-     "corrected by hand from the held-out notes will measure silver label quality."),
+     "swap). Entity boundaries and assertions can still be wrong. An AI reviewed the 250 held-out notes and "
+     "changed 242 of them, mostly adding results, problems and tests. No person has checked that review yet, so "
+     "I do not report an agreement figure."),
     ("Did a doctor check the data?",
-     "No. No doctor is involved. The checker filters obvious prescription errors and the gold labels will be "
-     "corrected by hand, but clinical correctness is not verified, and I state that as a limitation."),
+     "No. No doctor is involved. The checker filters obvious prescription errors and an AI reviewed the "
+     "held-out notes, but clinical correctness is not verified, and I state that as a limitation."),
+    ("Some notes have unsafe treatment. Can you still train on them?",
+     "For finding and labelling information, yes: the task is to read what is written, right or wrong. They "
+     "are not examples of correct care and must not be used to teach prescribing. In the AI review’s "
+     "judgement 50 of the 250 held-out notes had a serious error or unsafe treatment, and I report that."),
     ("Why Gemma 4 E4B on the laptop?",
      "It was the best of the small models tried on the 4 GB GPU: 79% on the first 48 seeds and 83% on a second "
-     "48, close to Qwen3-32B. The first corpus is still the one written by Qwen3-32B."),
+     "48. Qwen3-32B was ahead on the first set (92%) and tied on the second. The first corpus is still the one "
+     "written by Qwen3-32B."),
     ("Won’t a model trained on LLM text just learn the LLM’s style?",
      "That risk is why the real Eka Care set is the external test, and why notes vary by 38 conditions, four "
      "writing styles and case-report seeds. Near-duplicates are kept on one side of the split, but the notes "
      "are still alike, so development scores will look optimistic."),
     ("Why Qwen3-32B and not GPT-4 or another API?",
      "Patient-data rules favour local processing, and the thesis goal is a hospital-deployable system. "
-     "Qwen3-32B in 4-bit runs on one 32 GB GPU and was 34 points better than 8B in the pilots."),
+     "Qwen3-32B in 4-bit runs on one 32 GB GPU and was 38 points better than 8B in the pilots."),
     ("What is the prescription checker based on?",
      "Standard adult and paediatric dose ranges, forms and frequencies for about 105 common drugs, written as "
-     "rules. It is a data-quality filter, not a clinical tool, and it still has known false positives."),
+     "rules. It is a data-quality filter, not a clinical tool: some limits are still unclear, and it misses "
+     "many errors."),
     ("How will you evaluate?",
      "Entity-level precision, recall and F1 (exact and partial match), assertion accuracy, and in Project II "
      "code-mapping accuracy, with error analysis on abbreviations and brands."),
