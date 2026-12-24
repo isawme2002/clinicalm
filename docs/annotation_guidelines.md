@@ -1,4 +1,4 @@
-# ClinicaLM annotation guidelines (v1.0)
+# ClinicaLM annotation guidelines (v1.1, 2026-12-24)
 
 These rules say what to mark in an Indian clinical note or prescription, and how. They apply both
 to the labels the generator produces automatically (silver labels) and to the subset that is
@@ -55,6 +55,54 @@ so do not renumber them. Do not change a rule without a new dated version of thi
 9. Unspecific words ("symptoms", "chronic illness", "red flags") are not labelled.
 10. Surgery and therapeutic procedures are `PROCEDURE`; diagnostic endoscopy and angiography are `TEST`;
     general advice (diet, physiotherapy) is not labelled.
+
+## Rules 11-24 (2026-12-24)
+
+Ayyas accepted these on 2026-12-24. They settle questions that rules 1-10 leave open. They were
+applied to the 200 notes of the gold batches on the same day (`corrections_20261224.jsonl`).
+
+11. In a Widal report, `O` and `H` are each `TEST` and each titre is `RESULT`: `Widal: O 1:80, H 1:160`
+    -> `Widal` = `TEST`, `O` = `TEST`, `1:80` = `RESULT`, `H` = `TEST`, `1:160` = `RESULT`.
+12. A negative phrase inside a stool or urine report (`no pus cells`, `no RBCs`, `no ova/cyst`) is
+    `RESULT`, with "no" inside the span. Rule 2 applies to diseases and abnormalities, not to these.
+13. A condition named by a scan is `PROBLEM` (`intrauterine pregnancy`, `polycystic ovaries`). A
+    description of what the scan shows is `RESULT` (`gestational sac with fetal pole`,
+    `16 weeks gestation`).
+14. A diagnosis written after `Dx:` with no doubt word is `present`, even when a test is pending.
+    `possible` needs a doubt word in the note: `?`, `r/o`, `suspected`, `probable`, `likely`.
+15. An amount in mg, mcg, g, IU or % is `STRENGTH`, also for a single injection. `DOSE` is a count
+    or a volume: `1 tab`, `2 puffs`, `2 sprays`, `15 ml`, `10 units`.
+16. `as per weight band` is `DOSE`.
+17. The `DRUG` span is the drug name only. A form word after it (`nasal spray`, `cream`, `eye drops`)
+    is `ROUTE` when no other route is written for that drug; otherwise it is not labelled.
+18. `ORS` followed by a brand (`ORS Electral`) is two `DRUG` spans for the same drug.
+19. A named substance in advice (`avoid iron, calcium supplements`) is `DRUG`. Rule 7 still applies
+    to classes (NSAIDs, antibiotics).
+20. Arthroscopy, laparoscopy and cystoscopy written as an operation that was done are `PROCEDURE`.
+    Rule 10's `TEST` is for a scope done only to look (OGD, colonoscopy, a planned endoscopy).
+21. `inhaler` written after a drug name is `ROUTE`.
+22. Fluids given as treatment (`IV fluids`) are `DRUG`, as one span.
+23. Tobacco use, alcohol abuse and sexual assault are `PROBLEM` with the usual assertions. Events that
+    are not conditions (`recent travel`) are not labelled.
+24. Pregnancy is `PROBLEM` `present` when the note writes it (`pregnancy`, `pregnant`, `gestation` as
+    a diagnosis). A gestational age read from a scan is `RESULT` under rule 13.
+
+## Clarifications to rules 1-10 (2026-12-24, no change of meaning)
+
+These say how rules 1-10 were applied when the gold batches were corrected.
+
+- Rule 1: a component of a report is a test name. `WBC 12,500/mm³`, `Hb 10.6 g/dl`, `Cr 1.1 mg/dl`,
+  `pus cells 20-25/hpf` are each `TEST` + `RESULT`, never one `RESULT` span.
+- Rule 3: a value in brackets after a condition is still labelled: `CKD (eGFR 28 ml/min)` ->
+  `eGFR` = `TEST`, `28 ml/min` = `RESULT`; `fever (101°F)` -> `101°F` = `RESULT`.
+- Rule 4: a review interval is not `DURATION` (`r/v if no improvement x 1/7`). An interval between
+  doses (`every 2 weeks`) is `FREQUENCY`. `as needed` and `as required` are `FREQUENCY`.
+- Rule 5: `signs of dehydration` -> the span is `dehydration`.
+- Rule 6: `h/o` of a chronic condition (asthma, diabetes, hypertension) is `present` unless the note
+  says it has resolved.
+- Rule 9: `systemic symptoms`, `systemic signs`, `neurological symptoms`, `hemorrhagic symptoms` and
+  `TB symptoms` are unspecific and are not labelled. `lower urinary tract symptoms` (LUTS) is a named
+  condition and is labelled.
 
 ## Attributes
 

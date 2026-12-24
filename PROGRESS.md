@@ -219,8 +219,9 @@ mean ± sample standard deviation (n−1). Micro F1, exact span.
 - SNOMED CT + CDCI registration via NRCeS / MLDS (needed to verify `brands.csv`, Project II).
 - Kaggle account (A–Z Medicine Dataset of India).
 - Run the `sudo apt install` line above (server).
-- Gold notes: all 250 are AI-reviewed (2026-12-23, `docs/gold_review.md`). To decide: check the 50-note sample
-  (`data/generated/gold_check_sample_v1/check_sample.md`) so agreement can be reported. (Rules 1-10 are frozen.)
+- Gold notes: all 250 are AI-reviewed (2026-12-23, `docs/gold_review.md`). Ayyas is checking them (2026-12-24):
+  first the 50-note sample (`data/generated/gold_check_sample_v1/check_sample.md`, original labels, so agreement can
+  be reported), then the other 200 in the corrected batch files (the v2 labels). Send the files back.
 - Back up to the server (Ayyas does this himself): `models/bert_ner_v1`, `models/bert_rules`,
   `data/generated/{gold_ai_v1,split_v1.1,split_v1.1_rules}`; SHA-256 of every file in `models/backup_sha256.txt`.
 
@@ -244,6 +245,15 @@ zero-shot LLM comparison, scispaCy baseline, knowledge graph limited to a handfu
 
 ## Log (newest first)
 
+- **2026-12-24** — Applied Ayyas's zip of corrections as `data/generated/gold_ai_v2/` (6,778 labels; v1 has 6,739):
+  72 edits in 61 notes, all applied, identical to the corrected batch files. Added rules 11-24 as guidelines v1.1
+  and the counts to `docs/gold_review.md`. Committed and pushed on branch `gold-v2-rules` (Ayyas said yes; Ayyas merges). Still "AI-reviewed". The 50 sample notes are unchanged.
+  BERT scores (gold F1 0.934) are on v1; rescore before quoting v2, ideally once after Ayyas's check.
+- **2026-12-24** — Ayyas will check the AI-reviewed gold set by hand and wants their name on it. Made
+  `data/generated/gold_check_all_v1/` (git-ignored): 8 files of 25 notes with the AI-reviewed labels, flags and a
+  `Checked: no` line each, plus the AI labels of the 50 sample notes in a file to open only after `check_sample.md`.
+  `read_back.py` there parses returned files and lists differences. Gold data and the "AI-reviewed" wording are
+  unchanged; Ayyas's name goes only on notes they have really checked.
 - **2026-12-23** — PR #5 (rules 1-10, ablation) is merged. Ayyas said yes to putting the BERT results and their limits
   into the report (now 13 pages: new §5.8 with the four setups and per-label gold F1), slides (artifact updated; new
   slide 13, so limits and plan are 14 and 15) and talking points, and to removing the office server's login details
